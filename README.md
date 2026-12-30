@@ -47,15 +47,17 @@ It sends the first 5 characters of a password's SHA-1 hash, never the password.
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
   <img src="docs/images/panel-light.png" width="380" alt="A small panel offering the saved GitHub login for github.com.">
 </picture>
-<br>The right site gets your login
 </td>
 <td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/fake-dark.png">
   <img src="docs/images/fake-light.png" width="380" alt="A warning that the page only looks like PayPal, and that nothing was filled.">
 </picture>
-<br>A lookalike gets nothing
 </td>
+</tr>
+<tr>
+<td align="center">The right site gets your login</td>
+<td align="center">A lookalike gets nothing</td>
 </tr>
 </table>
 </div>
@@ -77,7 +79,16 @@ ditto target/app/release/bundle/macos/Vault.app /Applications/Vault.app
 
 The app is called **Vault** on your Mac.
 
-To update, quit Vault, run `git pull`, then repeat the last three commands.
+To update, quit Vault first, then replace the app:
+
+```bash
+git pull
+npm ci
+npm run app
+rm -rf /Applications/Vault.app
+ditto target/app/release/bundle/macos/Vault.app /Applications/Vault.app
+```
+
 Your vault is stored apart from the app, so it stays as it is.
 
 ## Browser extension
@@ -96,10 +107,8 @@ Read more about [filling in browsers and other apps](docs/filling.md).
 
 ## Your files
 
-| | |
-| --- | --- |
-| Vault | `~/Library/Application Support/app.localvault.mac/` |
-| Backups | `~/Documents/Vault Backups/`, encrypted, newest 30 kept |
+- **Vault:** `~/Library/Application Support/app.localvault.mac/`
+- **Backups:** `~/Documents/Vault Backups/`, encrypted, newest 30 kept
 
 If you lose both the master password and the recovery key, nobody can open the vault.
 
