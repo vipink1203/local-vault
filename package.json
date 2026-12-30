@@ -1,0 +1,21 @@
+{
+  "name": "local-vault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A password manager for your Mac that keeps everything on your Mac.",
+  "license": "GPL-3.0-only",
+  "repository": "github:vipink1203/local-vault",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "cargo test && cargo build --release -p vault-harness && node tests/e2e/run.mjs",
+    "test:app": "CARGO_TARGET_DIR=target/app cargo build -p vault && node tests/app/run.mjs && node tests/app/connect.mjs forms && node tests/app/connect.mjs browser && node tests/app/impostor.mjs && node tests/app/folder.mjs",
+    "app": "cd app && CARGO_TARGET_DIR=../target/app tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "playwright": "1.65.0"
+  }
+}

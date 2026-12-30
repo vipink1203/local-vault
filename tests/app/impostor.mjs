@@ -1,0 +1,23 @@
+// Another program sits where Vault should be listening. The helper the browser starts must notice and send it nothing.
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'vault-impostor-')), text = JSON.stringify({ cmd: 'save', url: 'https://shop.example', user: 'sam', pw: 'typed-Secret-1' });
+mkdirSync(join(dir, 'data'));
+let calls = 0, heard = '';
+const fake = createServer(s => { calls++; s.on('data', d => { heard += d; s.end(); }); s.on('error', () => {}); });
+await new Promise(r => fake.listen(join(dir, 'data/browser.sock'), r));
+const helper = spawn(join(import.meta.dirname, '../../target/app/debug/vault'), ['chrome-extension://pmgmegegggfhmbaombmchgpfoaphpjam/'], { env: { ...process.env, VAULT_DIR: dir }, stdio: ['pipe', 'pipe', 'inherit'] });
+const size = Buffer.alloc(4); size.writeUInt32LE(Buffer.byteLength(text));
+let said = ''; helper.stdout.on('data', d => said += d);
+const stop = setTimeout(() => helper.kill(), 15000);
+helper.stdin.end(Buffer.concat([size, Buffer.from(text)]));
+await new Promise(r => helper.on('exit', r)); clearTimeout(stop); fake.close();
+rmSync(dir, { recursive: true, force: true });
+let bad = 0; const ok = (good, what) => { if (!good) bad++; console.log((good ? 'ok   ' : 'FAIL ') + what); };
+ok(calls === 1, 'the helper reached the other program');
+ok(heard === '', 'and sent it nothing' + (heard ? ': it got ' + heard : ''));
+ok(said.includes('not this copy of Vault'), 'the extension is told why: ' + said.slice(4));
+process.exit(bad ? 1 : 0);

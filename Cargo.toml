@@ -1,0 +1,14 @@
+[workspace]
+members = ["core", "app", "tests/harness"]
+default-members = ["core", "tests/harness"]
+resolver = "2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+overflow-checks = true
+
+# Slow on purpose even when optimised; unusable when not.
+[profile.dev.package.libsodium-sys-stable]
+opt-level = 3

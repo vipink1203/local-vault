@@ -1,0 +1,8 @@
+target/
+node_modules/
+*.vault
+app/gen/
+tests/e2e/shots/
+tests/app/*.png
+.DS_Store
+*.log

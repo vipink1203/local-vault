@@ -1,0 +1,16 @@
+[package]
+name = "vault-harness"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+description = "Test only. Serves the real screens and the real core to a browser, with a stand-in for the Mac. Never shipped."
+
+[dependencies]
+serde_json = "1"
+sha1 = "0.10"
+tiny_http = "0.12"
+vault-core = { path = "../../core" }
+
+[dev-dependencies]
+tempfile = "3"

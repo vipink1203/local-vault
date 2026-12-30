@@ -1,0 +1,3 @@
+* text=auto eol=lf
+core/data/** linguist-vendored
+app/ui/logos.js linguist-vendored

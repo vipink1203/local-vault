@@ -1,0 +1,6 @@
+{
+  "identifier": "fill",
+  "description": "The autofill panel may listen for the shortcut. Everything else goes through the panel command.",
+  "windows": ["fill"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

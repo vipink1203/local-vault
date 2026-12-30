@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "The window may listen for the lock event and be dragged. Everything else goes through the two commands in main.rs.",
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"]
+}

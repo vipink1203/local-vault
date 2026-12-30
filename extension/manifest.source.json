@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Vault",
+  "version": "0.1.0",
+  "description": "Fills logins from the Vault app on this Mac.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApD0BEz+8dYLGRC8KimMtbdfPZpJTiaTRrH5zBluG0tfRR1h9vWrdoKzDEmmLOlrrxqA1BHYk2SfFyqRwbbSp4frIeGVXaLELu/8lKS9gZ/Pdf0vxVx+7znXhDzRzo71FSyC+uez16WgQ5iavHdEA+o2/mQJ+CptgCplSkvKF1w1hDvqGM0Jp/4aj327b1aQTWGJkoyP0XKJHKahJrObua5Hl4SY/mb0rV6eVN10Ed0k79u8cpIiC2a9/Pgi/N15bUAw+B6n3iB0WhQIAbLHGYhaPcchZk6zOdTB9161FKTf2J4EnjgGVZrThUpoSrpVjSEXSOnG+o3EaxtPH2YLYiwIDAQAB",
+  "minimum_chrome_version": "111",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Vault", "default_icon": { "16": "icon-32.png", "32": "icon-32.png" } },
+  "icons": { "32": "icon-32.png", "128": "icon-128.png" }
+}
