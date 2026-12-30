@@ -15,6 +15,7 @@ npx playwright install webkit chromium
 npm test          # core, session rules, and every screen in WebKit
 npm run test:app  # drives the real app in a throwaway folder, and the extension in a throwaway Chromium
 npm run app       # builds target/app/release/bundle/macos/Vault.app
+npm run dmg       # builds the disk image for a release, in target/dmg
 ```
 
 `npm run test:app` asks the real breach service about three invented passwords.

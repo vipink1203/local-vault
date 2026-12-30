@@ -12,7 +12,8 @@
   "scripts": {
     "test": "cargo test && cargo build --release -p vault-harness && node tests/e2e/run.mjs",
     "test:app": "CARGO_TARGET_DIR=target/app cargo build -p vault && node tests/app/run.mjs && node tests/app/connect.mjs forms && node tests/app/connect.mjs browser && node tests/app/impostor.mjs && node tests/app/folder.mjs",
-    "app": "cd app && CARGO_TARGET_DIR=../target/app tauri build"
+    "app": "cd app && CARGO_TARGET_DIR=../target/app tauri build",
+    "dmg": "scripts/dmg.sh"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.13.1",
