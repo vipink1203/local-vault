@@ -53,21 +53,27 @@ const flows = {
   async 'locking'(w) {
     const { page: p, see, gone, ok, click } = w;
     await see('.item'); await p.keyboard.press('Meta+l'); await see('text=You locked it just now'); await see('[data-act=touch]'); ok(await p.evaluate(async () => { const i = new Image(); i.src = 'logo.jpg'; await i.decode(); return i.naturalWidth === 640; }).catch(() => false), 'the logo picture is missing'); await w.tidy('lock'); await w.shot('lock');
-    const turned = on => p.evaluate(async on => { document.querySelector('.gate').classList.toggle('opening', on); await new Promise(r => setTimeout(r, 450)); return getComputedStyle(document.querySelector('.dial-knob')).transform; }, on);
+    // Waits for the movement itself to end, because a slow Mac needs longer than the animation says.
+    const rest = () => p.evaluate(async () => { for (let calm = 0; calm < 3;) { await new Promise(requestAnimationFrame); calm = document.getAnimations().some(a => a.playState === 'running' && a.effect.getComputedTiming().endTime < 1e4) ? 0 : calm + 1; } });
+    const turned = async on => { await p.evaluate(on => { document.querySelector('.gate').classList.toggle('opening', on); }, on); await rest(); return p.evaluate(() => getComputedStyle(document.querySelector('.dial-knob')).transform); };
     ok(/^matrix\((0|6[^,]*e-17), 1/.test(await turned(true)), 'the keyhole does not turn'); await w.shot('opening'); ok(await turned(false) === 'none', 'the keyhole does not turn back');
     ok(!/maple2019|Airbnb/.test(await p.content()), 'names stay in the page after locking');
     // The ring turns with typing, and an unlock carries on from that angle without a jump.
     const angle = () => p.evaluate(() => { const c = getComputedStyle(document.querySelector('.dial-ring')), m = new DOMMatrix(c.transform); return ((Math.atan2(m.b, m.a) * 180 / Math.PI + (parseFloat(c.rotate) || 0)) % 360 + 360) % 360; });
-    await p.emulateMedia({ reducedMotion: 'no-preference' });
-    await p.locator('#mp').pressSequentially(PW.slice(0, 5)); await p.waitForTimeout(400); ok(Math.abs(await angle() - 90) < 1, 'the ring does not follow typing: ' + await angle()); await w.shot('typing');
-    await p.fill('#mp', PW); await p.waitForTimeout(400);
+    await p.emulateMedia({ reducedMotion: 'no-preference' }); await rest();
+    await p.locator('#mp').pressSequentially(PW.slice(0, 5)); await rest(); ok(Math.abs(await angle() - 90) < 1, 'the ring does not follow typing: ' + await angle()); await w.shot('typing');
+    await p.fill('#mp', PW); await rest();
+    // Compares the angle last drawn with the angle the final turn starts from, less what the ring turns in between. Two drawn frames would not do: on a slow Mac they lie far apart.
     const steps = await p.evaluate(async () => {
-      const read = r => { const c = getComputedStyle(r), m = new DOMMatrix(c.transform); return Math.atan2(m.b, m.a) * 180 / Math.PI + (parseFloat(c.rotate) || 0); }, out = [];
-      document.querySelector('#unlock').requestSubmit();
-      for (let was = null, open = false; document.querySelector('.dial-ring');) { await new Promise(requestAnimationFrame); const r = document.querySelector('.dial-ring'); if (!r) break; const now = read(r), o = !!r.closest('.opening'); if (o && !open && was !== null) out.push(((now - was) % 360 + 540) % 360 - 180); if (o) out.last = now; was = now; open = o; }
-      return { jump: out[0], end: ((out.last % 360) + 360) % 360 };
+      const now = () => document.timeline.currentTime, turn = d => ((d % 360) + 540) % 360 - 180, ring = document.querySelector('.dial-ring'), calls = [], animate = ring.animate; let last;
+      const read = () => { const c = getComputedStyle(ring), m = new DOMMatrix(c.transform); last = { angle: Math.atan2(m.b, m.a) * 180 / Math.PI + (parseFloat(c.rotate) || 0), at: now() }; };
+      ring.animate = function (frames, how) { calls.push({ from: parseFloat(frames[0].rotate), to: parseFloat(frames.at(-1).rotate), before: last, at: now(), ms: how.duration }); return animate.call(this, frames, how); };
+      read(); document.querySelector('#unlock').requestSubmit();
+      while (ring.isConnected) { await new Promise(requestAnimationFrame); if (calls.length < 2) read(); }
+      const [spin, end] = calls;
+      return end && { jump: turn(end.from - end.before.angle - (end.at - end.before.at) * 360 / spin.ms), turned: end.to - end.from, end: turn(end.to) };
     });
-    ok(steps.jump !== undefined && Math.abs(steps.jump) < 60, 'the ring jumps when the vault opens: ' + steps.jump); ok(Math.min(steps.end, 360 - steps.end) < 3, 'the green mark does not end at the top: ' + steps.end);
+    ok(steps && Math.abs(steps.jump) < 12, 'the ring jumps when the vault opens: ' + steps?.jump); ok(steps?.turned >= 40 && Math.abs(steps.end) < 1, 'the green mark does not end at the top: ' + steps?.end);
     await see('.item'); await p.emulateMedia({ reducedMotion: 'reduce' }); await p.keyboard.press('Meta+l'); await see('#mp');
     await w.mac({ finger: 'cancel' }); await click('[data-act=touch]'); await p.waitForTimeout(150); await see('#mp'); ok(await p.locator('#mp-err').innerText() === '', 'cancel shows an error');
     await w.mac({ finger: 'ok' }); await click('[data-act=touch]'); await see('.item');

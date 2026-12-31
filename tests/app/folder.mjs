@@ -14,8 +14,8 @@ try {
     await p.goto('chrome-extension://pmgmegegggfhmbaombmchgpfoaphpjam/popup.html');
     const seen = await p.waitForFunction(() => /incomplete[^]*Show folder/.test(document.querySelector('#window').innerText), null, { timeout: 3000 }).then(() => true, () => false);
     ok(seen, `a popup with missing files says what to do (${colorScheme}): ` + (await p.innerText('#window')).replace(/\n+/g, ' / '));
-    // The first view fades in after a moment. What it says must be readable by then.
-    await p.waitForTimeout(300); const [ink, paper] = await p.evaluate(() => [getComputedStyle(document.querySelector('#window h2')).color, getComputedStyle(document.querySelector('header')).opacity]);
+    // The first view fades in after a moment. A slow Mac may draw it later, so wait for it rather than for a fixed time.
+    await p.waitForFunction(() => getComputedStyle(document.querySelector('header')).opacity === '1', null, { timeout: 3000 }).catch(() => {}); const [ink, paper] = await p.evaluate(() => [getComputedStyle(document.querySelector('#window h2')).color, getComputedStyle(document.querySelector('header')).opacity]);
     ok(paper === '1' && (colorScheme === 'dark' ? ink === 'rgb(255, 255, 255)' : ink === 'rgb(0, 0, 0)'), `and it can be read (${colorScheme}): ${ink}, opacity ${paper}`);
     await p.screenshot({ path: join(shots, `ext-incomplete-${colorScheme}.png`) });
   }
