@@ -64,18 +64,9 @@ It sends the first 5 characters of a password's SHA-1 hash, never the password.
 
 ## Install
 
-### Download
-
-Get the disk image from [Releases](https://github.com/vipink1203/local-vault/releases), open it, and drag Vault to Applications.
-
-This is an early preview for Macs with Apple silicon.
-It is not signed with an Apple developer certificate, so macOS blocks it the first time.
-To allow it, open System Settings, Privacy & Security, and press **Open Anyway**.
-If you would rather not skip that check, build it yourself.
-
-### Build it yourself
-
+There is no ready-made app to download, so you build it yourself.
 It takes a few minutes.
+
 You need macOS 13 or newer, [Rust](https://rustup.rs), [Node](https://nodejs.org) 22 or newer, and Apple's command line tools (`xcode-select --install`).
 
 ```bash
