@@ -9,6 +9,7 @@ import { webkit } from 'playwright';
 
 export const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '../..'), SHOTS = join(HERE, 'shots');
 mkdirSync(SHOTS, { recursive: true });
+const LIMIT = 20000;
 export const PW = 'cedar lantern orbit plum gravel', ME = 'alex@example.com';
 const port = () => new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
 export const browser = await webkit.launch();
@@ -23,12 +24,15 @@ export async function world(name, { scheme = 'light', setup = true, items = [], 
   if (setup) { key = await api('setup_begin', { password: PW }); await api('setup_finish', { last: key.at(-1) }); for (const { fav, ...item } of items) { const { id } = await api('save', { item }); if (fav) await api('fav', { id }); } }
   const ctx = await browser.newContext({ viewport: { width: 1160, height: 760 }, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: motion });
   const page = await ctx.newPage(), w = { name, dir, base, post, api, key, page, fails: [], n: 0 };
-  page.setDefaultTimeout(5000);
+  // A limit for something that never comes. GitHub's Macs can take over 5 seconds for one click.
+  page.setDefaultTimeout(LIMIT);
   // WebKit reports the test's own polling as an error when a reload interrupts it.
   page.on('pageerror', e => /\/tick due to access control|Load failed$/.test(e.message) || w.fails.push('page error: ' + e.message));
   page.on('console', m => m.type() === 'error' && w.fails.push('console: ' + m.text()));
   page.on('request', r => r.url().startsWith(base) || r.url().startsWith('data:') || w.fails.push('left the machine: ' + r.url()));
   w.ok = (c, what) => { w.n++; if (!c) w.fails.push(what); };
+  /** Waits for something that happens a moment after a click or a key. */
+  w.soon = async (test, what) => { const end = Date.now() + LIMIT; let c; while (!(c = await test()) && Date.now() < end) await new Promise(r => setTimeout(r, 25)); w.ok(c, what); };
   w.see = async (sel, what = sel) => { w.n++; try { await page.locator(sel).first().waitFor({ state: 'visible' }); } catch { w.fails.push('not shown: ' + what); } };
   w.gone = async (sel, what = sel) => { w.n++; try { await page.locator(sel).first().waitFor({ state: 'hidden' }); } catch { w.fails.push('still shown: ' + what); } };
   w.click = sel => page.locator(sel).first().click();

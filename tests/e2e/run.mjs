@@ -1,4 +1,5 @@
 import { copyFileSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { CSV, ITEMS, L, PW, browser, world } from './lib.mjs';
 
@@ -64,14 +65,15 @@ const flows = {
     await p.locator('#mp').pressSequentially(PW.slice(0, 5)); await rest(); ok(Math.abs(await angle() - 90) < 1, 'the ring does not follow typing: ' + await angle()); await w.shot('typing');
     await p.fill('#mp', PW); await rest();
     // Compares the angle last drawn with the angle the final turn starts from, less what the ring turns in between. Two drawn frames would not do: on a slow Mac they lie far apart.
+    // The ring's own clock counts, because a busy Mac starts the turning a moment late.
     const steps = await p.evaluate(async () => {
-      const now = () => document.timeline.currentTime, turn = d => ((d % 360) + 540) % 360 - 180, ring = document.querySelector('.dial-ring'), calls = [], animate = ring.animate; let last;
-      const read = () => { const c = getComputedStyle(ring), m = new DOMMatrix(c.transform); last = { angle: Math.atan2(m.b, m.a) * 180 / Math.PI + (parseFloat(c.rotate) || 0), at: now() }; };
-      ring.animate = function (frames, how) { calls.push({ from: parseFloat(frames[0].rotate), to: parseFloat(frames.at(-1).rotate), before: last, at: now(), ms: how.duration }); return animate.call(this, frames, how); };
+      const turn = d => ((d % 360) + 540) % 360 - 180, ring = document.querySelector('.dial-ring'), calls = [], animate = ring.animate; let last, spun = 0;
+      const read = () => { const c = getComputedStyle(ring), m = new DOMMatrix(c.transform); last = { angle: Math.atan2(m.b, m.a) * 180 / Math.PI + (parseFloat(c.rotate) || 0), at: calls[0]?.it.currentTime ?? 0 }; };
+      ring.animate = function (frames, how) { const it = animate.call(this, frames, how), cancel = it.cancel; it.cancel = () => { spun = it.currentTime; cancel.call(it); }; calls.push({ it, from: parseFloat(frames[0].rotate), to: parseFloat(frames.at(-1).rotate), before: last, ms: how.duration }); return it; };
       read(); document.querySelector('#unlock').requestSubmit();
       while (ring.isConnected) { await new Promise(requestAnimationFrame); if (calls.length < 2) read(); }
       const [spin, end] = calls;
-      return end && { jump: turn(end.from - end.before.angle - (end.at - end.before.at) * 360 / spin.ms), turned: end.to - end.from, end: turn(end.to) };
+      return end && { jump: turn(end.from - end.before.angle - (spun - end.before.at) * 360 / spin.ms), turned: end.to - end.from, end: turn(end.to) };
     });
     ok(steps && Math.abs(steps.jump) < 12, 'the ring jumps when the vault opens: ' + steps?.jump); ok(steps?.turned >= 40 && Math.abs(steps.end) < 1, 'the green mark does not end at the top: ' + steps?.end);
     await see('.item'); await p.emulateMedia({ reducedMotion: 'reduce' }); await p.keyboard.press('Meta+l'); await see('#mp');
@@ -84,8 +86,7 @@ const flows = {
     await w.shot('wrong'); await p.fill('#mp', 'nope'); await p.keyboard.press('Enter'); await see('h1 >> text=Use your fingerprint'); await gone('#mp'); await w.tidy('fingerprint only'); await w.shot('off');
     await w.post('/quit'); await p.reload(); await see('h1 >> text=Use your fingerprint'); await click('.touch-only'); await see('.notice >> text=3 wrong passwords'); await w.tidy('notice'); await w.shot('notice'); await click('[data-act=notice-ok]'); await gone('.notice');
     await w.post('/asleep'); await w.post('/quit'); await w.mac({ boot: 'boot-2' }); await p.reload(); await see('#mp'); ok(await p.locator('[data-act=touch]').count() === 0, 'Touch ID offered after a restart');
-    for (let n = 0; n < 3; n++) { await p.fill('#mp', 'nope'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
-    await see('h1 >> text=Too many wrong tries'); await see('#wait >> text=/0:[123]\\d/'); await w.tidy('waiting'); await w.shot('wait');
+    for (const says of ['That is not your master password', 'Wrong again', 'Too many wrong tries']) { await p.fill('#mp', 'nope'); await p.keyboard.press('Enter'); await see('text=' + says); } await see('#wait >> text=/0:[123]\\d/'); await w.tidy('waiting'); await w.shot('wait');
     await click('[data-act=use-key]'); await see('#rkey'); await w.shot('key'); await p.fill('#rkey', 'WRONG'); await p.keyboard.press('Enter'); await see('#mp-err:not(:empty)');
     await p.fill('#rkey', w.key.join('-').toLowerCase()); await p.keyboard.press('Enter'); await see('text=Choose a new master password'); await w.tidy('new master'); await w.shot('newmaster');
     // Setting a new master re-keys the vault, so it issues a fresh recovery key to save and confirm.
@@ -151,10 +152,10 @@ Object.assign(flows, {
   async 'delete account'(w) {
     const { page: p, see, gone, ok, click } = w;
     await click('.item:has-text("Airbnb")'); await click('[data-act=leave]'); await see('dialog h2 >> text=Delete your Airbnb account'); await w.tidy('leave'); await w.shot('leave');
-    await click('dialog [data-open]'); ok((await w.mac({})).opened.at(-1).startsWith('https://'), 'no page opened');
+    await click('dialog [data-open]'); await w.soon(async () => (await w.mac({})).opened.at(-1)?.startsWith('https://'), 'no page opened');
     if (!await p.locator('#l-to').isVisible()) await click('dialog summary');
     await p.fill('#l-to', 'nonsense'); await click('dialog [data-ok]'); await see('dialog .err:not(:empty)'); await p.fill('#l-to', 'privacy@example.com'); await w.tidy('leave mail'); await w.shot('leave-mail'); await click('dialog [data-ok]');
-    await p.waitForTimeout(150); const u = (await w.mac({})).opened.at(-1); ok(u.startsWith('mailto:privacy@example.com?') && u.includes('alex%40example.com') && !u.includes('maple2019'), 'mail draft ' + u.slice(0, 200));
+    let u; await w.soon(async () => (u = (await w.mac({})).opened.at(-1)).startsWith('mailto:'), 'no mail draft'); ok(u.startsWith('mailto:privacy@example.com?') && u.includes('alex%40example.com') && !u.includes('maple2019'), 'mail draft ' + u.slice(0, 200));
     await click('dialog [data-asked]'); await see('.asked >> text=Deletion asked for'); await gone('[data-act=leave]'); await w.tidy('asked'); await w.shot('asked');
     await click('[data-act=leave-stop]'); await gone('.asked'); await click('[data-act=leave]'); await click('dialog [data-asked]'); await click('.asked [data-act=delete]'); await see('.toast >> text=deleted');
     await click('.item:has-text("City Water")'); await click('[data-act=leave]'); await see('dialog >> text=no page on file'); await see('#l-to'); await w.tidy('leave unknown'); await w.shot('leave-unknown'); await p.keyboard.press('Escape'); await gone('dialog[open]');
@@ -163,7 +164,7 @@ Object.assign(flows, {
   async 'filling settings'(w) {
     const { page: p, see, gone, ok, click } = w;
     await click('[data-view=settings]'); await see('[data-switch=fill][aria-checked=false]'); await gone('kbd'); await click('[data-switch=fill]'); await see('text=macOS has not allowed this yet'); let m = await w.mac({}); ok(m.helpers[0] && m.asked_fill === 1, 'macOS was not asked');
-    await click('[data-act=ask-fill]'); await p.waitForTimeout(150); ok((await w.mac({ may_fill: true })).asked_fill === 2, 'Allow did nothing'); await p.evaluate(() => dispatchEvent(new Event('focus'))); await gone('text=macOS has not allowed this yet'); await see('kbd');
+    await click('[data-act=ask-fill]'); await w.soon(async () => (await w.mac({})).asked_fill === 2, 'Allow did nothing'); await w.mac({ may_fill: true }); await p.evaluate(() => dispatchEvent(new Event('focus'))); await gone('text=macOS has not allowed this yet'); await see('kbd');
     await click('[data-switch=browser]'); await see('text=Developer mode'); await click('[data-act=show-extension]'); m = await w.mac({}); ok(m.helpers[1] && m.shown === 1, 'browser not turned on'); await p.locator('h2:has-text("Autofill")').scrollIntoViewIfNeeded(); await w.tidy('filling'); await w.shot('filling');
     await click('[data-switch=browser]'); await click('[data-switch=fill]'); await gone('kbd'); m = await w.mac({}); ok(!m.helpers[0] && !m.helpers[1], 'still on');
   },
@@ -180,16 +181,16 @@ Object.assign(flows, {
     const said = () => p.evaluate(() => window.asked), show = async (name, target, mac = {}) => { await w.mac({ may_fill: true, target, ...mac }); await p.setViewportSize({ width: 350, height: 400 }); await p.goto(w.base + '/fill.html?now'); await see('.qf footer', name); const h = (await said()).findLast(a => a.cmd === 'size').height; await p.setViewportSize({ width: 350, height: h }); await w.tidy(name); ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), name + ' does not fit its height'); await w.shot('panel-' + name); };
     const chrome = url => ({ browser: true, bundle: 'com.google.Chrome', name: 'Google Chrome', url });
     await show('permission', chrome('https://github.com'), { may_fill: false }); await see('text=needs your permission');
-    await show('site', chrome('https://github.com/login')); await see('text=Saved for github.com'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); ok((await said()).some(a => a.cmd === 'fill' && a.id === id('GitHub') && !a.code), 'Enter did not fill'); ok(!(await p.content()).includes('n4T!'), 'the panel holds a password');
-    await show('fake', chrome('https://paypa1.com/signin')); await see('text=the number 1 in place of the letter l'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); ok(!(await said()).some(a => a.cmd === 'fill') && (await said()).some(a => a.cmd === 'real' && a.site === 'paypal.com'), 'fake site');
-    await show('near', chrome('https://mail.google.com/x')); await see('text=saved for a different address, accounts.google.com'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); ok(!(await said()).some(a => a.cmd === 'fill') && (await said()).at(-1).cmd === 'close', 'Enter filled a neighbouring address');
-    await show('near', chrome('https://mail.google.com/x')); await click('[data-do=fill]'); await p.waitForTimeout(100); ok((await said()).some(a => a.cmd === 'fill' && a.near && a.id === id('Google')), 'Fill anyway did nothing');
+    await show('site', chrome('https://github.com/login')); await see('text=Saved for github.com'); await p.keyboard.press('Enter'); await w.soon(async () => (await said()).some(a => a.cmd === 'fill' && a.id === id('GitHub') && !a.code), 'Enter did not fill'); ok(!(await p.content()).includes('n4T!'), 'the panel holds a password');
+    await show('fake', chrome('https://paypa1.com/signin')); await see('text=the number 1 in place of the letter l'); await p.keyboard.press('Enter'); await w.soon(async () => (await said()).some(a => a.cmd === 'real' && a.site === 'paypal.com'), 'the real site did not open'); ok(!(await said()).some(a => a.cmd === 'fill'), 'filled a fake site');
+    await show('near', chrome('https://mail.google.com/x')); await see('text=saved for a different address, accounts.google.com'); await p.keyboard.press('Enter'); await w.soon(async () => (await said()).at(-1).cmd === 'close', 'Enter did not close'); ok(!(await said()).some(a => a.cmd === 'fill'), 'Enter filled a neighbouring address');
+    await show('near', chrome('https://mail.google.com/x')); await click('[data-do=fill]'); await w.soon(async () => (await said()).some(a => a.cmd === 'fill' && a.near && a.id === id('Google')), 'Fill anyway did nothing');
     await show('none', chrome('https://nothing.example')); await show('plain', chrome('http://github.com')); await show('unknown', chrome(null)); await show('nothing', chrome('chrome://settings'));
-    await show('app', { bundle: 'us.zoom.xos', name: 'zoom.us' }); await see('text=Vault will remember'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await show('app-again', { bundle: 'us.zoom.xos', name: 'zoom.us' }); await see('text=Saved for the zoom.us app');
-    await show('choose', { bundle: 'com.acme.tool', name: 'Acme Tool' }); await gone('.primary'); await p.keyboard.type('fi'); await see('li >> text=Figma'); await p.keyboard.press('ArrowDown'); await see('li[aria-selected=true] >> text=First National'); await p.setViewportSize({ width: 350, height: (await said()).findLast(a => a.cmd === 'size').height }); await w.tidy('chosen'); await w.shot('panel-chosen'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); ok((await said()).at(-1).id === id('First National Bank'), 'picked the wrong login');
+    await show('app', { bundle: 'us.zoom.xos', name: 'zoom.us' }); await see('text=Vault will remember'); await Promise.all([p.waitForResponse(r => r.url().endsWith('/panel') && r.request().postDataJSON().cmd === 'fill'), p.keyboard.press('Enter')]); await show('app-again', { bundle: 'us.zoom.xos', name: 'zoom.us' }); await see('text=Saved for the zoom.us app');
+    await show('choose', { bundle: 'com.acme.tool', name: 'Acme Tool' }); await gone('.primary'); await p.keyboard.type('fi'); await see('li >> text=Figma'); await p.keyboard.press('ArrowDown'); await see('li[aria-selected=true] >> text=First National'); await p.setViewportSize({ width: 350, height: (await said()).findLast(a => a.cmd === 'size').height }); await w.tidy('chosen'); await w.shot('panel-chosen'); await p.keyboard.press('Enter'); await w.soon(async () => (await said()).at(-1).id === id('First National Bank'), 'picked the wrong login');
     await w.api('save', { item: { type: 'login', name: 'GitHub, the second one with quite a long name', url: 'github.com', user: 'alex-rivera-at-a-very-long-company-name@example.com', pw: 'zzzzT4!xLw' } });
-    await show('two', chrome('https://github.com/login')); await p.keyboard.press('ArrowDown'); await see('li[aria-selected=true] >> text=second'); await p.keyboard.press('Escape'); await p.waitForTimeout(50); ok((await said()).at(-1).cmd === 'close', 'Escape did not close');
-    await w.api('lock'); await show('locked', chrome('https://github.com')); await see('text=Unlock it in its own window'); await gone('text=fingerprint'); await click('.primary'); await p.waitForTimeout(50); ok((await said()).at(-1).cmd === 'open', 'Open Vault did nothing');
+    await show('two', chrome('https://github.com/login')); await p.keyboard.press('ArrowDown'); await see('li[aria-selected=true] >> text=second'); await p.keyboard.press('Escape'); await w.soon(async () => (await said()).at(-1).cmd === 'close', 'Escape did not close');
+    await w.api('lock'); await show('locked', chrome('https://github.com')); await see('text=Unlock it in its own window'); await gone('text=fingerprint'); await click('.primary'); await w.soon(async () => (await said()).at(-1).cmd === 'open', 'Open Vault did nothing');
   },
 });
 const opts = { 'first run': { setup: false }, 'import': { items: ITEMS } };
@@ -202,7 +203,9 @@ async function flow(name, scheme) {
   return { name: `${name} (${scheme})`, n: w.n, fails: [...new Set(w.fails)] };
 }
 const only = process.argv[2], jobs = Object.keys(flows).filter(n => !only || n === only).flatMap(n => ['light', 'dark'].map(s => [n, s]));
-const out = await Promise.all(jobs.map(j => flow(...j)));
+// All at once is too much for a small Mac, so each processor core takes one at a time.
+const out = [], next = jobs.entries();
+await Promise.all(Array.from({ length: availableParallelism() }, async () => { for (const [i, job] of next) out[i] = await flow(...job); }));
 await browser.close();
 let bad = 0;
 for (const r of out) { bad += r.fails.length; console.log(`${r.fails.length ? 'FAIL' : 'ok  '} ${r.name}: ${r.n} checks`); for (const f of r.fails) console.log('     ' + f); }

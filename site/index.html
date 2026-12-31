@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Vault: offline password manager for Mac, open source</title>
+<meta name="description" content="Local Vault is a free, open source password manager that keeps your logins on your Mac. It unlocks with Touch ID and fills in Chrome, Brave and Edge.">
+<link rel="canonical" href="https://localvault.vipinkumar.dev/">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#29302d" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Local Vault">
+<meta property="og:title" content="Local Vault: a password manager that stays on your Mac">
+<meta property="og:description" content="It's free and open source, and it works without an account or a server.">
+<meta property="og:url" content="https://localvault.vipinkumar.dev/">
+<meta property="og:image" content="https://localvault.vipinkumar.dev/img/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Passwords that stay on your Mac, next to the main window of Local Vault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="main.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Local Vault",
+  "description": "A free, open source password manager for macOS that keeps everything on your Mac.",
+  "url": "https://localvault.vipinkumar.dev/",
+  "image": "https://localvault.vipinkumar.dev/img/icon.png",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "macOS 13 or newer",
+  "softwareVersion": "0.1.0",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": "https://github.com/vipink1203/local-vault"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="img/logo.jpg" width="28" height="28" alt="">Local Vault</a>
+  <nav aria-label="Main">
+    <a href="#security">Security</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/vipink1203/local-vault">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <div class="hero">
+      <h1>A password manager that stays on your Mac</h1>
+      <div>
+        <p class="say">Your logins, codes and cards are encrypted and kept on your Mac. You don't need an account, because there's no server. The app doesn't sync, and it doesn't collect usage data.</p>
+        <div class="acts">
+          <a class="btn solid" href="#install">Build from source</a>
+          <a class="btn" href="https://github.com/vipink1203/local-vault">View on GitHub</a>
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="window" id="window">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="img/vault-dark.webp">
+          <img src="img/vault-light.webp" width="2320" height="1520" alt="The main window. A breached Hulu password is listed first, with a red alert and a Change password button.">
+        </picture>
+        <div class="lock" aria-hidden="true"><div class="screen">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="img/lock-dark.webp">
+            <img id="lock" src="img/lock-light.webp" width="2320" height="1520" alt="" fetchpriority="high">
+          </picture>
+          <div class="dial"><i class="ring"></i><i class="knob"></i></div>
+          <span class="typed" id="typed"></span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="wrap">
+    <div class="head">
+      <h2>The only time it goes online</h2>
+      <p>Vault can check your passwords against known data breaches. This is off until you turn it on. When you press Check, Vault sends the first 5 characters of each password's <span class="keep">SHA-1</span> hash. It never sends the password.</p>
+    </div>
+    <div class="wire">
+      <div>
+        <h3>Stays on your Mac</h3>
+        <dl>
+          <div><dt>Your password</dt><dd>password1</dd></div>
+          <div><dt>Its SHA-1 hash</dt><dd><b>E38AD</b><span class="rest">214943DAAD1D64C102FAEC29DE4AFE9DA3D</span></dd></div>
+        </dl>
+      </div>
+      <div class="out">
+        <h3>Sent to Have I Been Pwned</h3>
+        <dl><div><dt>The first 5 characters</dt><dd><b>E38AD</b></dd></div></dl>
+      </div>
+    </div>
+    <p class="more lead head">Have I Been Pwned replies with every leaked hash that starts with those 5 characters, and your Mac looks for a match.</p>
+  </section>
+
+  <section class="wrap">
+    <div class="head">
+      <h2>It checks the site before it fills your login</h2>
+      <p>In Chrome, Brave and Edge, you click the Vault button to fill a login. In other Mac apps, you use a keyboard shortcut.</p>
+    </div>
+    <div class="pair">
+      <figure>
+        <p class="addr">github.com</p>
+        <div class="shot"><picture>
+          <source media="(prefers-color-scheme: dark)" srcset="img/site-dark.webp">
+          <img src="img/site-light.webp" width="700" height="294" loading="lazy" alt="A small panel offering the saved GitHub login, with a Fill button.">
+        </picture></div>
+        <figcaption>This matches the address you saved, so Vault offers the login.</figcaption>
+      </figure>
+      <figure>
+        <p class="addr">paypa<em>1</em>.com</p>
+        <div class="shot"><picture>
+          <source media="(prefers-color-scheme: dark)" srcset="img/fake-dark.webp">
+          <img src="img/fake-light.webp" width="700" height="404" loading="lazy" alt="A red warning: This is not paypal.com. The address is paypa1.com, with the number 1 in place of the letter l. Nothing was filled.">
+        </picture></div>
+        <figcaption>The last letter is really a number, so Vault warns you and fills nothing.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap split fix">
+    <div class="body">
+      <h2>See which passwords to change first</h2>
+      <p class="lead more">Vault puts breached, weak and reused passwords at the top of the list.</p>
+      <p class="lead">Pick one, and it suggests a strong replacement and gives you a button to open the site. Your old password stays saved until you say the new one works.</p>
+    </div>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="img/change-dark.webp">
+      <img src="img/change-light.webp" width="992" height="692" loading="lazy" alt="Three steps to change a password: open the website, paste the current password, paste the new one. Then Keep the old one or Yes, save it.">
+    </picture>
+  </section>
+
+  <section class="wrap">
+    <h2>What else it does</h2>
+    <ul class="also">
+      <li><h3>Codes, cards and notes</h3><p>You can keep one-time codes, payment cards and private notes with your logins.</p></li>
+      <li><h3>Daily backups</h3><p>Vault saves an encrypted copy to your Documents folder every day and keeps the newest 30.</p></li>
+      <li><h3>Moving from LastPass</h3><p>Export your LastPass logins as a CSV file, then import that file into Vault.</p></li>
+      <li><h3>Closing old accounts</h3><p>Vault knows the account deletion page for thousands of sites. For the rest, it writes a deletion request you can email.</p></li>
+    </ul>
+  </section>
+
+  <section class="wrap split" id="security">
+    <div>
+      <h2>How the vault is locked</h2>
+      <p class="lead more"><a href="https://github.com/vipink1203/local-vault/blob/main/docs/security.md">Read the full explanation</a></p>
+    </div>
+    <dl class="rows">
+      <div><dt>Every item</dt><dd>Vault encrypts each one with <span class="keep">XChaCha20-Poly1305</span>, using libsodium.</dd></div>
+      <div><dt>Master password</dt><dd>Vault runs it through Argon2id with 512 MiB of memory, so guessing it is slow and expensive.</dd></div>
+      <div><dt>Touch ID</dt><dd>It uses a key inside the Secure Enclave. After a restart, you still need your master password.</dd></div>
+      <div><dt>Recovery key</dt><dd>This is a 160-bit key that Vault shows you once and never stores. If you forget your master password, it's the only way in.</dd></div>
+      <div><dt>Copied passwords</dt><dd>They stay on your Mac, and Vault clears them after 30 seconds by default.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap">
+    <div class="limits">
+      <div class="head">
+        <h2>Before you rely on it</h2>
+        <p>Local Vault is new, and it has not had an independent security audit. Keep a backup, and read these limits first.</p>
+      </div>
+      <ul>
+        <li><h3>Spyware</h3><p>If spyware already controls your Mac, it can read what you type and what's on screen while the vault is open.</p></li>
+        <li><h3>Other devices and Safari</h3><p>Your vault doesn't sync to other devices, and there's no Safari extension.</p></li>
+        <li><h3>Lost passwords</h3><p>If you lose both your master password and your recovery key, nobody can open the vault for you.</p></li>
+      </ul>
+      <p><a href="https://github.com/vipink1203/local-vault/blob/main/docs/security.md#what-it-cannot-protect-against">Read about everything it can't protect against</a></p>
+    </div>
+  </section>
+
+  <section class="wrap split" id="install">
+    <div class="body">
+      <h2>Build it yourself</h2>
+      <p class="lead more">There's no ready-made app to download. You build it from the source code, which takes a few minutes.</p>
+      <p class="lead">You'll need macOS 13 or newer, <a href="https://rustup.rs">Rust</a>, <a href="https://nodejs.org">Node</a> 22 or newer, and Apple's command line tools (<code>xcode-select --install</code>).</p>
+    </div>
+    <div class="body">
+      <div class="code">
+        <button type="button" id="copy" aria-live="polite">Copy</button>
+        <pre tabindex="0" aria-label="Install commands"><code id="commands">git clone https://github.com/vipink1203/local-vault.git
+cd local-vault
+npm ci
+npm run app
+ditto target/app/release/bundle/macos/Vault.app /Applications/Vault.app</code></pre>
+      </div>
+      <p class="lead">On your Mac, the app is just called Vault. Once it's installed, you can <a href="https://github.com/vipink1203/local-vault#browser-extension">add the browser extension</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Local Vault is free under the GPL-3.0 licence. It isn't connected to HashiCorp Vault, LastPass or any brand shown here. This page doesn't use cookies or trackers.</p>
+    <nav aria-label="More">
+      <a href="https://github.com/vipink1203/local-vault">GitHub</a>
+      <a href="https://github.com/vipink1203/local-vault/blob/main/SECURITY.md">Report a security problem</a>
+      <a href="https://www.vipinkumar.dev/">Made by Vipin Kumar</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

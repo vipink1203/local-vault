@@ -4,8 +4,9 @@
 
 # Local Vault
 
-**A password manager for your Mac that keeps everything on your Mac.**<br>
-No account, no server, no sync, no telemetry.
+**A password manager that stays on your Mac.**<br>
+You don't need an account, because there's no server.<br>
+The app doesn't sync, and it doesn't collect usage data.
 
 [![CI](https://github.com/vipink1203/local-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/vipink1203/local-vault/actions/workflows/ci.yml)
 [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-2f6f57)](LICENSE)
@@ -21,23 +22,29 @@ No account, no server, no sync, no telemetry.
 </div>
 
 > [!IMPORTANT]
-> Local Vault is young and has had no independent security audit.
-> Read [what it cannot protect against](docs/security.md#what-it-cannot-protect-against) before you trust it with your most important accounts, and keep a backup.
+> Local Vault is new, and it has not had an independent security audit.
+> Read [what it can't protect against](docs/security.md#what-it-cannot-protect-against) before you rely on it for your most important accounts, and keep a backup.
 
 ## Features
 
-- **Strong encryption.** Every item is sealed with XChaCha20-Poly1305. The master password goes through Argon2id with 512 MiB of memory.
-- **Touch ID**, backed by the Secure Enclave, and a recovery key for the day you forget the master password.
-- **Fills in Chrome, Brave and Edge** with one click, and in other Mac apps with a shortcut.
-- **Names fake sites.** An address made to look like one you know gets a warning, not a password.
-- **Tells you what to fix.** Breached, weak and reused passwords come first, with the steps to change them.
-- **One-time codes, cards and secure notes** next to your logins.
-- **Help with leaving a site.** Account deletion pages for thousands of sites, or a ready-made request by email.
-- **Encrypted backups**, made for you every day.
-- **Import from LastPass**, using its CSV export.
+- Vault encrypts every item with XChaCha20-Poly1305.
+  It runs your master password through Argon2id with 512 MiB of memory, so guessing it is slow and expensive.
+- You can unlock it with Touch ID, which uses a key inside the Secure Enclave.
+  If you forget your master password, a recovery key gets you back in.
+- In Chrome, Brave and Edge, you click the Vault button to fill a login.
+  In other Mac apps, you use a keyboard shortcut.
+- If a site's address is made to look like one you know, Vault warns you and fills nothing.
+- Breached, weak and reused passwords are at the top of the list, with the steps to change them.
+- You can keep one-time codes, payment cards and private notes with your logins.
+- Vault knows the account deletion page for thousands of sites.
+  For the rest, it writes a deletion request you can email.
+- It saves an encrypted backup every day.
+- You can move from LastPass by importing its CSV export.
 
-The app goes online for one thing only: an optional breach check, which is off until you turn it on.
-It sends the first 5 characters of a password's SHA-1 hash, never the password.
+The app only goes online to check your passwords against known data breaches.
+This is off until you turn it on.
+When you press Check, Vault sends the first 5 characters of each password's SHA-1 hash.
+It never sends the password.
 
 <div align="center">
 <table>
@@ -56,18 +63,18 @@ It sends the first 5 characters of a password's SHA-1 hash, never the password.
 </td>
 </tr>
 <tr>
-<td align="center">The right site gets your login</td>
-<td align="center">A lookalike gets nothing</td>
+<td align="center">This matches the saved address, so Vault offers the login</td>
+<td align="center">The last letter is really a number, so Vault fills nothing</td>
 </tr>
 </table>
 </div>
 
 ## Install
 
-There is no ready-made app to download, so you build it yourself.
-It takes a few minutes.
+There's no ready-made app to download.
+You build it from the source code, which takes a few minutes.
 
-You need macOS 13 or newer, [Rust](https://rustup.rs), [Node](https://nodejs.org) 22 or newer, and Apple's command line tools (`xcode-select --install`).
+You'll need macOS 13 or newer, [Rust](https://rustup.rs), [Node](https://nodejs.org) 22 or newer, and Apple's command line tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/vipink1203/local-vault.git
@@ -77,7 +84,7 @@ npm run app
 ditto target/app/release/bundle/macos/Vault.app /Applications/Vault.app
 ```
 
-The app is called **Vault** on your Mac.
+On your Mac, the app is just called **Vault**.
 
 To update, quit Vault first, then replace the app:
 
@@ -89,7 +96,8 @@ rm -rf /Applications/Vault.app
 ditto target/app/release/bundle/macos/Vault.app /Applications/Vault.app
 ```
 
-Your vault is stored apart from the app, so it stays as it is.
+This only replaces the app.
+Your vault is stored in a different folder.
 
 ## Browser extension
 
@@ -97,31 +105,33 @@ Your vault is stored apart from the app, so it stays as it is.
 2. Open your browser's extensions page and turn on **Developer mode**.
 3. Drag the "Vault extension" folder onto that page.
 
-Do not load the `extension/` folder from this repository.
-It is only the source, and browsers refuse it.
+Don't load the `extension/` folder from this repository.
+It only holds the source, and browsers refuse it.
 
-You do this once.
-After you update Vault, the extension's button offers **Update**.
+You only need to follow these steps once.
+After you update Vault, click the extension's button and press **Update**.
 
 Read more about [filling in browsers and other apps](docs/filling.md).
 
 ## Your files
 
-- **Vault:** `~/Library/Application Support/app.localvault.mac/`
-- **Backups:** `~/Documents/Vault Backups/`, encrypted, newest 30 kept
+Your vault is in `~/Library/Application Support/app.localvault.mac/`.
+Backups are in `~/Documents/Vault Backups/`.
+They are encrypted, and Vault keeps the newest 30.
 
-If you lose both the master password and the recovery key, nobody can open the vault.
+If you lose both your master password and your recovery key, nobody can open the vault for you.
 
 ## Contributing
 
-Bug reports, fixes and security reviews are welcome.
-Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+You can help by reporting bugs, sending fixes or reviewing the security.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to start.
 
-Found a security problem? Please report it privately, as [SECURITY.md](SECURITY.md) explains.
+If you find a security problem, please report it privately.
+[SECURITY.md](SECURITY.md) explains how.
 
 ## Licence
 
-[GPL-3.0](LICENSE).
-Bundled data and logos have their own terms, listed in [NOTICE.md](NOTICE.md).
+Local Vault is free under the [GPL-3.0 licence](LICENSE).
+The data and logos that come with it have their own terms, listed in [NOTICE.md](NOTICE.md).
 
-Local Vault is not connected to HashiCorp Vault, LastPass, or any brand shown in the app.
+Local Vault isn't connected to HashiCorp Vault, LastPass or any brand shown in the app.
