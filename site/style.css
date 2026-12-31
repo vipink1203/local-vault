@@ -32,6 +32,7 @@ h3 { font-size: 17px; line-height: 1.4; letter-spacing: -.008em; }
 p { text-wrap: pretty; }
 ul, dl { padding: 0; list-style: none; }
 code { font-family: var(--mono); font-size: .9em; }
+p code, .keep { white-space: nowrap; }
 a { color: inherit; text-decoration-color: var(--line-strong); text-underline-offset: 4px; text-decoration-thickness: 1px; transition: text-decoration-color 140ms ease; }
 a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--safe); outline-offset: 3px; border-radius: 4px; }
@@ -101,7 +102,7 @@ section { padding-top: var(--gap); }
 .addr em { font-style: normal; color: var(--danger); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .pair .shot { display: grid; place-items: center; padding: 36px 28px; }
 .pair picture { display: block; width: min(350px, 100%); border-radius: 11px; overflow: hidden; box-shadow: 0 0 0 1px light-dark(rgb(20 24 22 / .1), rgb(255 255 255 / .1)), 0 18px 36px -14px light-dark(rgb(20 32 26 / .3), rgb(0 0 0 / .8)); }
-figcaption { padding: 18px 28px 22px; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink-2); }
+figcaption { text-wrap: balance; padding: 18px 28px 22px; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink-2); }
 
 .fix { align-items: center; }
 .fix picture { display: block; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px light-dark(rgb(20 24 22 / .08), transparent), 0 30px 60px -26px light-dark(rgb(20 32 26 / .3), rgb(0 0 0 / .8)); }

@@ -1,7 +1,8 @@
 // Opens the vault once, the way the app does: the ring follows the typing, then the keyhole turns.
 const win = document.getElementById('window'), typed = document.getElementById('typed'), wait = ms => new Promise(r => setTimeout(r, ms));
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) (async () => {
-  await Promise.allSettled([...win.querySelectorAll('img')].map(i => i.decode()));
+  // Safari can leave decode() unanswered, and nobody should be stuck on the lock screen.
+  await Promise.race([Promise.allSettled([...win.querySelectorAll('img')].map(i => i.decode())), wait(3000)]);
   await wait(900);
   win.classList.add('typing');
   for (let n = 1; n <= 10; n++) { typed.textContent = '•'.repeat(n); win.style.setProperty('--typed', n); await wait(n % 4 ? 105 : 170); }

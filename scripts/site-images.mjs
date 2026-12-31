@@ -11,11 +11,11 @@ const webp = (from, to) => execFileSync('cwebp', ['-quiet', '-m', '6', '-q', '86
 
 await Promise.all(['dark', 'light'].map(async scheme => {
   const w = await world('site', { scheme, items: ITEMS }), p = w.page;
-  const save = async (name, clip) => { await p.mouse.move(0, 0); await p.waitForTimeout(400); const f = join(tmp, `${name}-${scheme}.png`); await p.screenshot({ path: f, clip }); webp(f, join(OUT, `${name}-${scheme}.webp`)); };
+  const save = async (name, part) => { await p.mouse.move(0, 0); await p.waitForTimeout(400); const f = join(tmp, `${name}-${scheme}.png`); await p.screenshot({ path: f, ...part && { clip: await p.locator(part).boundingBox() } }); webp(f, join(OUT, `${name}-${scheme}.webp`)); };
   // The Mac draws the window buttons, so a browser has none.
   const lights = () => p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:18px;top:16px;display:flex;gap:8px;z-index:9'; for (const c of ['#ff5f57', '#febc2e', '#28c840']) { const i = document.createElement('i'); i.style.cssText = `width:12px;height:12px;border-radius:50%;background:${c}`; d.append(i); } document.body.append(d); });
   await w.see('.alert.red'); await lights(); await save('vault');
-  await w.click('[data-act=fix]'); await w.see('.change'); await w.click('.change [data-act=reveal]'); await p.evaluate(() => document.activeElement.blur()); await save('change', await p.locator('.change').boundingBox());
+  await w.click('[data-act=fix]'); await w.see('.change'); await w.click('.change [data-act=reveal]'); await p.evaluate(() => document.activeElement.blur()); await save('change', '.change');
   await p.keyboard.press('Meta+l'); await w.see('text=You locked it just now');
   await p.evaluate(() => document.activeElement.blur()); await save('lock');
   // The page lays a moving dial over this picture, so it needs these places as shares of the window.
@@ -43,6 +43,6 @@ await card.setContent(`<style>*{margin:0;box-sizing:border-box}body{height:630px
 main{position:absolute;left:72px;top:0;height:630px;width:440px;display:flex;flex-direction:column;justify-content:center}img.i{width:84px;border-radius:19px;box-shadow:0 0 0 1px rgb(255 255 255/.1),0 14px 28px -8px rgb(0 0 0/.7)}
 h1{font-size:58px;line-height:1.05;letter-spacing:-.032em;font-weight:600;margin:32px 0 22px}p{font-size:25px;line-height:1.4;color:#a9afac}
 img.w{position:absolute;left:568px;top:92px;width:980px;border-radius:12px;box-shadow:0 0 0 1px rgb(255 255 255/.12),0 40px 80px -20px #000}</style>
-<main><img class="i" src="${inline('logo.jpg')}"><h1>Passwords that stay on your Mac</h1><p>Local Vault is free and open source. No account, no server, no sync.</p></main><img class="w" src="${inline('vault-dark.webp')}">`);
+<main><img class="i" src="${inline('logo.jpg')}"><h1>Passwords that stay on your Mac</h1><p>Local Vault is free and open source, and it works without an account.</p></main><img class="w" src="${inline('vault-dark.webp')}">`);
 await card.waitForTimeout(400); await card.screenshot({ path: join(OUT, 'preview.png') });
 await browser.close(); rmSync(tmp, { recursive: true, force: true });
