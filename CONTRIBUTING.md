@@ -40,6 +40,7 @@ It stays in the background and never takes the keyboard.
 
 - Both checks, "Core and screens" and "App and extension", must pass.
   On your first pull request, they start after a maintainer approves the run.
+  They are skipped when only the website (`site/`) or documents change.
 - A maintainer reviews it, and may ask for changes.
   Push them to the same branch, and the pull request updates itself.
 - A maintainer merges it as one commit.
