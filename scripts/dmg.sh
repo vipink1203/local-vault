@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the disk image for a release: target/dmg/Local-Vault-<version>-<arch>.dmg and its checksum.
+# Packs the app into a disk image: target/dmg/Local-Vault-<version>-<arch>.dmg and its checksum.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(node -p "require('./app/tauri.conf.json').version ?? require('./package.json').version")
