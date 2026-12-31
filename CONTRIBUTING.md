@@ -21,6 +21,30 @@ npm run dmg       # builds the disk image for a release, in target/dmg
 `npm run test:app` asks the real breach service about three invented passwords.
 It stays in the background and never takes the keyboard.
 
+## Send a change
+
+1. Fork the repository on GitHub, then clone your fork.
+2. Make a branch from `main`, named after the change:
+
+   ```bash
+   git switch -c fix-lock-timer
+   ```
+
+3. Make the change, with a test that would fail without it.
+   Keep to one topic, because small pull requests are reviewed sooner.
+4. Run the tests listed above.
+5. Push the branch and open a pull request against `main`.
+   The form asks what changed, why, and how you tested it.
+
+### What happens next
+
+- Both checks, "Core and screens" and "App and extension", must pass.
+  On your first pull request, they start after a maintainer approves the run.
+- A maintainer reviews it, and may ask for changes.
+  Push them to the same branch, and the pull request updates itself.
+- A maintainer merges it as one commit.
+  The title of the pull request becomes that commit's title, so say what it does: "Lock the vault when the lid closes".
+
 ## Where things are
 
 | Path | What it holds |
