@@ -5,12 +5,34 @@ on:
   pull_request:
 permissions:
   contents: read
+# A new push to a pull request replaces its older run. On main every merge keeps its own run, or a document change could stop the checks of the code before it.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 jobs:
+  # Website and document changes do not need the app's checks. GitHub counts a skipped check as passed.
+  # If this job fails or finds nothing, the checks run. NOTICE.md and LICENSE go into the app, so they count as code.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: files
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "$files"
+          if grep -qvE '^(site/|docs/|(CONTRIBUTING|README|SECURITY)\.md$)' <<< "$files"; then code=true; else code=false; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
   test:
     name: Core and screens
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -33,6 +55,8 @@ jobs:
           if-no-files-found: ignore
   app:
     name: App and extension
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-15
     timeout-minutes: 30
     steps:
