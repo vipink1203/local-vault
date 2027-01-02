@@ -14,6 +14,13 @@ export function inPage(op, origin, v = {}) {
     e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, t);
     for (const k of ['input', 'change']) e.dispatchEvent(new Event(k, { bubbles: true })); return 1;
   };
+  // Filling without a click: one plain login form, or the first step of one, that the person is not busy with.
+  const busy = (() => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return !!a && a !== user && !pws.includes(a) && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); })();
+  const here = `${location.hostname}${location.pathname}`, seen = e => !e || e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  const step = pws.length ? pws[0] === now && now.autocomplete !== 'new-password' && pws.filter(e => e.form === now.form).length === 1 : !!user && (/username/.test(user.autocomplete) || /log-?_?in|sign-?_?in|auth|sso/i.test(here));
+  const plain = step && !busy && seen(user) && seen(now) && !pws.some(e => e.value) && !/sign-?_?up|regist|join|create/i.test(location.pathname);
+  if (op === 'ready') return { ok: plain };
+  if (op === 'auto') return { n: plain && (!user?.value || user.value === v.user) ? put(user, v.user) + put(now, v.pw) : 0 };
   if (op === 'look') return { login: !!(pws.length || user), code: !pws.length && !!codes.length, begun: user?.value || codes.find(e => e.value)?.value || '', pws: pws.length, typed: pws.some(e => e.value), fresh: pws.some(e => !e.value) && (pws.length > 1 || pws[0].autocomplete === 'new-password') };
   if (op === 'read') return { user: user?.value || '', pw: (pws.filter(e => e !== now || pws.length === 1).find(e => e.value) || pws.find(e => e.value))?.value || '' };
   if (op === 'user') return { user: user?.value || '' };
@@ -25,4 +32,9 @@ export function inPage(op, origin, v = {}) {
 /** Asks every frame of the same site. Frames from other sites refuse by themselves. */
 export async function ask(tab, url, op, v) {
   try { return (await chrome.scripting.executeScript({ target: { tabId: tab, allFrames: true }, func: inPage, args: [op, new URL(url).origin, v ?? {}] })).map(r => r.result).filter(Boolean); } catch { return []; }
+}
+/** Asks only the one page that spoke up, so a page opened in its place meanwhile gets nothing. */
+export async function askOne({ tab, documentId, url }, op, v) {
+  const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id, documentIds: [documentId] }, func: inPage, args: [op, new URL(url).origin, v ?? {}] });
+  return r?.result;
 }

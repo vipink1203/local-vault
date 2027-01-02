@@ -17,7 +17,14 @@ pub struct Filled { pub user: Secret, pub pw: Secret, pub next: Secret, pub code
 
 #[derive(Deserialize)]
 #[serde(tag = "cmd", rename_all = "snake_case")]
-enum FromBrowser { Find { url: String }, Fill { url: String, id: Id, #[serde(default)] change: bool, #[serde(default)] near: bool }, Save { url: String, user: String, pw: Secret }, Make { url: String, user: String } }
+enum FromBrowser {
+    Find { url: String }, Fill { url: String, id: Id, #[serde(default)] change: bool, #[serde(default)] near: bool }, Auto { url: String },
+    Save { url: String, user: String, pw: Secret }, Make { url: String, user: String },
+    All { #[serde(default)] from: usize }, Copy { id: Id, field: String }, CopyText { text: Secret }, Address { id: Id }, Show { id: Id },
+    Generate { options: generate::Options }, Lock,
+}
+/// The browser takes at most 1 MB in one message, so a long list goes over in parts of about this many bytes.
+const PART: usize = 200_000;
 
 fn free<T>(m: &Mutex<T>) -> MutexGuard<'_, T> { m.lock().unwrap_or_else(|p| p.into_inner()) }
 /// The same, but gives up after a while. The session is held for as long as a fingerprint or file prompt is up,
@@ -188,6 +195,7 @@ impl Session {
             self.open_mut()?.put(vec![(Some(id.into()), i.clone())])?;
         }
         self.active = self.mac.now();
+        self.used(id);
         let code = if i.totp.is_empty() { String::new() } else { totp::code(&i.totp, self.mac.now() as u64 / 1000).map(|c| c.0).unwrap_or_default() };
         Ok(Filled { user: i.user.clone().into(), pw: i.pw.clone().into(), next: i.next.clone().into(), code: code.into() })
     }
@@ -208,6 +216,20 @@ impl Session {
                 let f = self.fill(&id, &at(url), near)?;
                 Ok(json!({ "user": *f.user, "pw": *f.pw, "code": *f.code, "next": if change { &**f.next } else { "" } }))
             }
+            FromBrowser::Auto { url } => self.auto(&at(url)),
+            FromBrowser::All { from } => self.all(from),
+            FromBrowser::Copy { id, field } => {
+                if !matches!(&*field, "user" | "pw" | "code") { return Err(Error::invalid("There is nothing to copy.")); }
+                self.active = self.mac.now();
+                self.copy(&id, &field)?;
+                Ok(json!({ "clip": self.prefs.clip }))
+            }
+            FromBrowser::CopyText { text } => { self.active = self.mac.now(); self.mac.copy(&text, self.prefs.clip); Ok(json!({ "clip": self.prefs.clip })) }
+            FromBrowser::Address { id } => { self.active = self.mac.now(); Ok(json!({ "url": web_address(&self.login(&id)?.url)? })) }
+            // The app brings its own window forward once this says the item is there.
+            FromBrowser::Show { id } => { self.active = self.mac.now(); self.open()?.get(&id).map(|_| Value::Null) }
+            FromBrowser::Generate { options } => { self.active = self.mac.now(); Ok(suggestion(options)) }
+            FromBrowser::Lock => { self.lock("you"); Ok(Value::Null) }
             FromBrowser::Save { url, user, pw } => self.keep(&at(url), user, pw, false),
             FromBrowser::Make { url, user } => {
                 let t = at(url);
@@ -216,6 +238,40 @@ impl Session {
                 Ok(json!({ "pw": *pw }))
             }
         }
+    }
+    /// The login for a page that just opened, when nobody pressed anything. So it is stricter than `fill`: only one
+    /// login fits, and it was saved for exactly this address. On a page below the saved address, such as
+    /// someone.b2clogin.com for b2clogin.com, a stranger may be in charge, and there the person has to ask.
+    /// Pages open by themselves, so this does not count as someone using Vault.
+    fn auto(&mut self, t: &Target) -> Result<Value> {
+        let Some(host) = page(t)?.filter(|h| !h.is_empty() && address(t).is_some_and(|u| u.scheme() == "https")) else { return Ok(Value::Null) };
+        let found = self.find(t)?;
+        let (Some("match"), Some([one])) = (found["kind"].as_str(), found["rows"].as_array().map(Vec::as_slice)) else { return Ok(Value::Null) };
+        let id = one["id"].as_str().unwrap_or_default();
+        let i = self.login(id)?;
+        if checks::place(&i.url) != host || i.pw.is_empty() { return Ok(Value::Null); }
+        self.used(id);
+        Ok(json!({ "user": i.user, "pw": i.pw }))
+    }
+    /// What the popup lists: names, never passwords, notes or card numbers.
+    fn all(&mut self, from: usize) -> Result<Value> {
+        let list = self.list()?;
+        let short = |v: &Value| v.as_str().unwrap_or_default().chars().take(100).collect::<String>();
+        let (mut rows, mut size, mut next) = (vec![], 0, None);
+        for (n, i) in list.as_array().into_iter().flatten().enumerate().skip(from).filter(|(_, i)| i["deleted"].is_null()) {
+            if size > PART { next = Some(n); break; }
+            let row = json!({ "id": i["id"], "type": i["type"], "name": short(&i["name"]), "user": short(&i["user"]), "site": short(&i["site"]), "fav": i["fav"], "totp": i["totp"],
+                "weak": i["weak"], "breached": i["breached"], "reused": i["reused"].as_array().is_some_and(|r| !r.is_empty()) });
+            size += row.to_string().len();
+            rows.push(row);
+        }
+        Ok(json!({ "rows": rows, "next": next, "recent": self.recent }))
+    }
+    /// Remembers the last logins used, newest first, until Vault quits. Only their ids, and only in memory.
+    pub(super) fn used(&mut self, id: &str) {
+        self.recent.retain(|r| r != id);
+        self.recent.insert(0, id.into());
+        self.recent.truncate(20);
     }
     /// Saves a login typed on a page, or updates the one already saved for that username.
     /// With `only_new`, a saved login is left alone, because the site has not accepted the new password.

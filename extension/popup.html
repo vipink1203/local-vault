@@ -5,11 +5,12 @@
 <title>Vault</title>
 <script src="boot.js"></script>
 <link rel="stylesheet" href="style.css">
-<style>/* Only shows if style.css is missing. */ :where(html) { color-scheme: light dark; } :where(body) { margin: 0; font: 13px/1.45 system-ui; } :where(.qf header) { display: flex; gap: 12px; padding: 16px; } :where(h2, p) { margin: 0; font-size: 13px; } html, body { height: auto; width: 350px; } .qf-more { display: grid; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--line); } .qf-more .btn { width: 100%; } .qf-more p { font-size: 12px; } /* Whole pixels, because the browser cuts a part of one off the window. */ .qf h2, .qf p { line-height: 19px; } .qf .qf-body p, .qf .qf-more p { line-height: 17px; } #live { top: 0; } .wait { animation: come 0s 200ms both; } @keyframes come { from { opacity: 0; } }</style>
+<link rel="stylesheet" href="popup.css">
+<style>/* Only shows if a style file is missing. */ :where(html) { color-scheme: light dark; } :where(body) { margin: 0; font: 13px/1.45 system-ui; width: 375px; } :where(.say) { padding: 16px; } :where(h2, p) { margin: 0; font-size: 13px; }</style>
 <script type="module" src="popup.js"></script>
 </head>
-<body class="panel">
-<main class="qf" id="window" aria-label="Vault"><header class="wait"><span class="mark"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3"/><path d="m7.7 8.3 5.8-5.8M11 5l2 2"/></svg></span><div><h2>Looking in your vault</h2><p>This takes a moment.</p></div></header></main>
+<body>
+<main class="pop bare" id="window" aria-label="Vault"><div id="body"><header class="say wait"><span class="mark"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3"/><path d="m7.7 8.3 5.8-5.8M11 5l2 2"/></svg></span><h2>Looking in your vault</h2><p>This takes a moment.</p></header></div></main>
 <div class="sr" aria-live="polite" id="live"></div>
 </body>
 </html>

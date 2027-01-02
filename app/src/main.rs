@@ -65,8 +65,14 @@ fn from_browser(app: &AppHandle, m: Value) -> Value {
     let Some(v) = app.try_state::<Vault>() else { return Value::Null };
     let changes = matches!(m["cmd"].as_str(), Some("save" | "make"));
     let Some(mut s) = free_soon(&v.0, Duration::from_secs(2)) else { return json!({ "err": { "code": "busy", "message": "Vault is waiting for you in its own window. Finish there, then try again." } }) };
+    let item = if m["cmd"] == "show" { m["id"].as_str().map(str::to_string) } else { None };
+    let locks = m["cmd"] == "lock";
     let r = s.browser(m);
     drop(s);
+    if r.get("ok").is_some() {
+        if let Some(id) = item { show(app); let _ = app.emit("show", id); }
+        if locks { let _ = app.emit("locked", ()); }
+    }
     if changes && r.get("ok").is_some() { let _ = app.emit("changed", ()); }
     r
 }

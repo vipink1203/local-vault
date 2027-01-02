@@ -14,7 +14,8 @@ use vault_core::{Error, Result};
 const NAME: &str = "app.localvault.mac";
 /// Follows from the public key in extension/manifest.source.json.
 const ORIGIN: &str = "chrome-extension://pmgmegegggfhmbaombmchgpfoaphpjam/";
-const MOST: usize = 256 * 1024;
+/// The most a browser takes from a helper in one message.
+const MOST: usize = 1024 * 1024;
 /// How long the helper gives the app for a lookup. Shorter than the limit in extension/bridge.js, so the helper's reason arrives first.
 const ANSWER: Duration = Duration::from_secs(4);
 
@@ -127,7 +128,7 @@ fn unpack() -> Result<()> {
     macro_rules! files { ($($n:literal: $p:literal),* $(,)?) => { [$(($n, &include_bytes!(concat!("../../", $p))[..])),*] } }
     fs::create_dir_all(folder())?;
     let files = files! {
-        "manifest.json": "extension/manifest.source.json", "popup.html": "extension/popup.html", "boot.js": "extension/boot.js", "popup.js": "extension/popup.js", "page.js": "extension/page.js", "worker.js": "extension/worker.js", "bridge.js": "extension/bridge.js",
+        "manifest.json": "extension/manifest.source.json", "popup.html": "extension/popup.html", "boot.js": "extension/boot.js", "popup.js": "extension/popup.js", "popup.css": "extension/popup.css", "watch.js": "extension/watch.js", "page.js": "extension/page.js", "worker.js": "extension/worker.js", "bridge.js": "extension/bridge.js",
         "icon-32.png": "extension/icon-32.png", "icon-128.png": "extension/icon-128.png",
         "style.css": "app/ui/style.css", "state.js": "app/ui/state.js", "icons.js": "app/ui/icons.js", "logos.js": "app/ui/logos.js",
     };

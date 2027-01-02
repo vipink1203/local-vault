@@ -31,6 +31,10 @@ const flows = {
     await click('[data-act=copy][data-key=code]'); m = await w.mac({}); ok(/^\d{6}$/.test(m.clip), 'code copied as ' + m.clip);
     await click('[data-act=open]'); m = await w.mac({}); ok(m.opened.at(-1) === 'https://www.amazon.com/ap/signin', 'opened ' + m.opened.at(-1));
     await p.locator('.items').focus(); await p.keyboard.press('ArrowDown'); await see('h1 >> text=Apple Account');
+    // The browser asked for one item. It is shown whatever was on screen, but an edit under way is left alone.
+    const figma = await p.locator('.item:has-text("Figma")').getAttribute('data-item'), ask = () => p.evaluate(id => dispatchEvent(new CustomEvent('test-show', { detail: id })), figma);
+    await click('[data-view=settings]'); await see('.page-top >> text=Settings'); await ask(); await see('.detail h1 >> text=Figma'); await see('.item[aria-selected=true] >> text=Figma');
+    await click('.item:has-text("Amazon")'); await see('.detail h1 >> text=Amazon'); await click('[data-act=edit]'); await p.fill('#e-user', 'half typed'); await ask(); await p.waitForTimeout(300); ok(await p.inputValue('#e-user') === 'half typed', 'an edit was thrown away by the browser'); await click('[data-act=cancel]');
     await p.keyboard.press('Meta+f'); await p.keyboard.type('fig'); await p.waitForFunction(() => document.querySelectorAll('.item').length === 1); await see('.detail h1 >> text=Figma'); ok(await p.evaluate(() => document.activeElement.id === 'q'), 'search lost focus while typing');
     await p.fill('#q', 'zzz'); await see('text=No matches for'); await w.tidy('no matches'); await p.fill('#q', '');
     await click('[data-filter=breached]'); await see('.alert.red'); await click('[data-act=edit]'); await click('[data-act=gen]'); await see('.gen'); await w.tidy('generator'); await w.shot('gen');
