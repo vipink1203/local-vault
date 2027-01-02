@@ -40,21 +40,20 @@ chrome.runtime.onConnect.addListener(port => {
 const EVERY = { origins: ['https://*/*'] };
 async function match() {
   const on = await chrome.permissions.contains(EVERY), [is] = await chrome.scripting.getRegisteredContentScripts({ ids: ['watch'] });
-  if (on && !is) await chrome.scripting.registerContentScripts([{ id: 'watch', matches: EVERY.origins, js: ['watch.js'], runAt: 'document_idle' }]);
+  if (on && !is) {
+    await chrome.scripting.registerContentScripts([{ id: 'watch', matches: EVERY.origins, js: ['watch.js'], runAt: 'document_idle' }]);
+    // That covers pages opened from now on. One that is on screen already, as after an update, should not need a reload.
+    for (const t of await chrome.tabs.query({ active: true })) if (t.url?.startsWith('https:')) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['watch.js'] }).catch(() => {});
+  }
   if (!on && is) await chrome.scripting.unregisterContentScripts({ ids: ['watch'] });
-  return on;
 }
 // One at a time, because two events can arrive together.
 let turn = Promise.resolve();
-const settle = () => (turn = turn.then(match).catch(() => false));
+const settle = () => (turn = turn.then(match).catch(() => {}));
 settle();
 chrome.runtime.onInstalled.addListener(settle);
 chrome.permissions.onRemoved.addListener(settle);
-chrome.permissions.onAdded.addListener(async () => {
-  if (!await settle()) return;
-  // The page that is open now should not need a reload.
-  for (const t of await chrome.tabs.query({ active: true })) if (t.url?.startsWith('https:')) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['watch.js'] }).catch(() => {});
-});
+chrome.permissions.onAdded.addListener(settle);
 /** Answers watch.js: yes when filled, no when there is nothing to do here, later when Vault could not say. */
 async function opened(page) {
   if (!(await askOne(page, 'ready'))?.ok) return 'no';

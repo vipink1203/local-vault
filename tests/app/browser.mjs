@@ -94,6 +94,9 @@ export async function browser(dir, shots, ok, app, part) {
     const alone = async () => {
       let x;
       await p.goto('https://github.com/login'); ok(await filled(['u', 'p'], LOGIN), 'a login page is filled as it opens'); ok(!await p.evaluate(() => window.sent) && await val(['u', 'p'], p.frames()[1]) === '|', 'the form is not sent, and a frame from another site gets nothing');
+      // The extension starts again, as it does after Update, while a login page is open.
+      await wait(1500); x = await open(); await x.text(); await p.evaluate(() => { document.querySelector('#u').value = document.querySelector('#p').value = ''; });
+      await x.js('chrome.runtime.reload()').catch(() => {}); ok(await filled(['u', 'p'], LOGIN), 'a login page that was open before the extension started is filled too');
       await p.goto('https://github.com/late'); ok(await filled(['u', 'p'], LOGIN), 'a form that comes late is filled');
       await p.goto('https://github.com/signin'); ok(await filled(['u'], 'alex-rivera'), 'the username step is filled'); await p.click('#go'); ok(await filled(['p'], 'n4T!cYw7#sKpE9vQ2z'), 'and then the password step');
       for (const [at, why] of [['https://github.com/hidden', 'fields nobody can see'], ['https://github.com/search', 'a form that comes while the person is typing elsewhere'], ['https://github.com/newsletter', 'an email field that is not a login'], ['https://new.example/signup', 'a page that wants a new password'], ['https://new.example/login', 'a site with two logins'], ['https://someone.paypal.com/login', 'an address below the saved one'], ['https://other.zendesk.com/login', 'a neighbouring address'], ['https://paypa1.com/signin', 'a fake site'], [COPY, 'a copy in foreign letters'], ['http://github.com/login', 'a page without https']]) {
