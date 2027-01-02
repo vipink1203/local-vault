@@ -104,7 +104,7 @@ pub struct Session {
     dir: PathBuf, mac: Box<dyn Platform>, cost: Cost, state: State, prefs: Prefs,
     setup: Option<(Secret, Secret)>, new_recovery: Option<(Secret, Secret)>, change_master: Option<(Secret, Secret)>, import: Option<Import>, restore: Option<PathBuf>,
     must_set_master: bool, why: &'static str, active: i64, wrong_tries: Option<(u32, i64)>,
-    salt: [u8; 32], risks: HashMap<[u8; 32], Risk>, problem: Option<String>,
+    salt: [u8; 32], risks: HashMap<[u8; 32], Risk>, problem: Option<String>, recent: Vec<Id>,
 }
 
 fn last4(key: &str) -> &str { &key[key.len() - 4..] }
@@ -118,7 +118,7 @@ impl Session {
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
         let mut s = Session {
             dir: dir.into(), mac, cost, state: State::None, prefs: Prefs::default(), setup: None, new_recovery: None, change_master: None, import: None, restore: None,
-            must_set_master: false, why: "", active: 0, wrong_tries: None, salt: random(), risks: HashMap::new(), problem: None,
+            must_set_master: false, why: "", active: 0, wrong_tries: None, salt: random(), risks: HashMap::new(), problem: None, recent: vec![],
         };
         if s.file().exists() {
             match Store::open(&s.file()) { Ok(v) => s.state = State::Locked(v), Err(e) => s.problem = Some(e.to_string()) }
@@ -237,6 +237,14 @@ impl Session {
         done
     }
 
+    fn copy(&mut self, id: &str, field: &str) -> Result<()> {
+        let i = self.open()?.get(id)?;
+        let code;
+        let text = if field == "code" { code = Zeroizing::new(totp::code(&i.totp, self.mac.now() as u64 / 1000)?.0); Some(&**code) } else { i.secret(field) };
+        self.mac.copy(text.ok_or_else(|| Error::invalid("There is nothing to copy."))?, self.prefs.clip);
+        self.used(id);
+        Ok(())
+    }
     fn risk(&mut self, pw: &str) -> Risk {
         let at = hash(&[&self.salt, pw.as_bytes()]);
         *self.risks.entry(at).or_insert_with(|| { let s = checks::strength(pw); Risk { weak: s.low, leaked: s.leaked } })
@@ -464,13 +472,7 @@ impl Session {
                     "history": i.history.iter().map(|h| h.at).collect::<Vec<_>>() }))
             }
             Request::Reveal { id, field } => Ok(json!(self.open()?.get(&id)?.secret(&field))),
-            Request::Copy { id, field } => {
-                let i = self.open()?.get(&id)?;
-                let code;
-                let text = if field == "code" { code = Zeroizing::new(totp::code(&i.totp, self.mac.now() as u64 / 1000)?.0); Some(&**code) } else { i.secret(&field) };
-                self.mac.copy(text.ok_or_else(|| Error::invalid("There is nothing to copy."))?, self.prefs.clip);
-                ok
-            }
+            Request::Copy { id, field } => { self.copy(&id, &field)?; ok }
             Request::Code { id } => {
                 let now = self.mac.now() as u64;
                 let (code, _, period) = totp::code(&self.open()?.get(&id)?.totp, now / 1000)?;
@@ -491,7 +493,7 @@ impl Session {
                 ok
             }
             Request::Strength { password, master } => { let s = checks::strength(&password); Ok(json!({ "v": s.v, "label": s.label, "low": s.low || master && !checks::good_master(&password) })) }
-            Request::Generate { options } => { let p = generate::password(options); let s = checks::strength(&p); Ok(json!({ "value": p, "v": s.v, "label": s.label, "low": s.low })) }
+            Request::Generate { options } => Ok(suggestion(options)),
             Request::Imitates { site } => {
                 let hosts: Vec<String> = self.open()?.items()?.iter().map(|(_, i)| checks::host(&i.url)).collect();
                 Ok(json!(Known::new(hosts.iter().map(|h| &**h)).imitated(&site)))
@@ -601,6 +603,7 @@ fn master_ok(pw: &str) -> Result<()> {
     if checks::good_master(pw) { Ok(()) } else { Err(Error::invalid("Choose a stronger password. Try five or more random words.")) }
 }
 /// Only ordinary web addresses are ever opened, never files or other apps.
+fn suggestion(o: generate::Options) -> Value { let p = generate::password(o); let s = checks::strength(&p); json!({ "value": p, "v": s.v, "label": s.label, "low": s.low }) }
 fn web_address(site: &str) -> Result<String> {
     let s = site.trim();
     let u = url::Url::parse(&if s.contains("://") { s.to_string() } else { format!("https://{s}") }).ok();

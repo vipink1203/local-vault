@@ -1,0 +1,57 @@
+/* The toolbar popup. Colors, buttons, rows and fields come from the app's own style.css. */
+html, body { width: 375px; height: 560px; overflow: hidden; }
+/* The browser gives less height on a small screen, so the popup fills what it got and the list scrolls. */
+.pop { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.pop.bare { grid-template-rows: 1fr; }
+#live { top: 0; }
+
+.pop-top { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; }
+.pop-top .search svg { top: 9px; left: 10px; }
+.pop-top .search input { height: 32px; padding-left: 32px; }
+.pop-top :is(.btn, .icon) { height: 32px; flex: none; }
+.pop-top .icon { width: 32px; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.pop .filters { padding: 0 12px 10px; } .pop .filters button { height: 28px; padding: 0 10px; }
+#body { overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px; }
+
+/* A login: the large part does the obvious thing, the small buttons do the rest. */
+.one { display: flex; align-items: center; gap: 2px; padding-right: 6px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 50px; }
+.one:hover, .one:focus-within, .one.on { background: var(--hover); }
+.one .go { flex: 1; min-width: 0; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 11px; align-items: center; height: 50px; padding: 0 6px 0 8px; border-radius: 8px; text-align: left; }
+.one .go:focus-visible { outline-offset: -2px; }
+.one .go > span:last-child > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 18px; }
+.one .n { font-weight: 500; } .one .u { font-size: 12px; color: var(--ink-2); }
+.one .btn { flex: none; margin-right: 4px; }
+.pop h3 { padding: 12px 8px 4px; font-size: 12px; color: var(--ink-2); } .pop h3:first-child { padding-top: 4px; }
+.pop h3 b { font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.page-acts { display: grid; gap: 8px; margin: 10px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* One thing to say, in the middle of the space */
+.say { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 36px 24px; text-wrap: balance; }
+.say .mark { width: 44px; height: 44px; border-radius: 11px; margin-bottom: 14px; } .say .mark svg { width: 20px; height: 20px; }
+.say h2 { font-size: 15px; line-height: 21px; letter-spacing: -.006em; overflow-wrap: anywhere; } .say p { margin-top: 4px; color: var(--ink-2); line-height: 19px; overflow-wrap: anywhere; }
+.say .acts { display: flex; gap: 8px; margin-top: 18px; }
+.wait { animation: come 0s 200ms both; } @keyframes come { from { opacity: 0; } }
+.pop .alert { margin: 0 0 8px; padding: 14px; gap: 11px; } .pop .alert h2 { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; } .pop .alert p { line-height: 18px; overflow-wrap: anywhere; }
+.pop .alert.plain { background: var(--well); box-shadow: inset 0 0 0 1px var(--line); } .pop .alert.plain > svg { color: var(--accent); margin-top: 2px; } .pop .alert.plain p { color: var(--ink-2); }
+
+.menu { position: absolute; right: 18px; z-index: 2; min-width: 190px; padding: 5px; border-radius: 10px; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .24); transform-origin: top right; transition: opacity 120ms ease, transform 140ms var(--out); }
+.menu.up { transform-origin: bottom right; }
+@starting-style { .menu { opacity: 0; transform: scale(.97); } }
+.menu button { display: flex; align-items: center; gap: 9px; width: 100%; height: 30px; padding: 0 9px; border-radius: 6px; text-align: left; } .menu button svg { color: var(--ink-2); }
+.menu button:is(:hover, :focus-visible) { background: var(--hover); outline: none; }
+
+.dock { display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px 8px; border-top: 1px solid var(--line); background: var(--side); }
+.dock button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 6px 0 4px; border-radius: 8px; font-size: 11px; line-height: 14px; color: var(--ink-2); }
+.dock button:hover { background: var(--hover); color: var(--ink); } .dock button[aria-current] { color: var(--ink); font-weight: 600; }
+.dock button[aria-current] svg { color: var(--accent); }
+.dock b { position: absolute; top: 2px; left: calc(50% + 5px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--red); color: #fff; font-size: 10px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.pane { padding: 4px 0 8px; } .pane > h2 { font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 4px; } .pane > h2 .icon { margin-left: -7px; }
+.pane .gen { margin: 0 0 14px; padding: 14px; border: 0; border-radius: var(--r-group); box-shadow: inset 0 0 0 1px var(--line); } .pane .gen output { min-height: 46px; -webkit-user-select: text; user-select: text; }
+.pane .gen-bar { margin-top: 14px; } .pane .gen-bar label { flex: 1; } .pane .gen-bar input[type=range] { flex: 1; width: auto; min-width: 0; }
+.pane .big { width: 100%; }
+.pane label.lab { display: block; font-weight: 500; margin: 12px 0 5px; } .pane .field { height: 34px; }
+.pane .pw { position: relative; } .pane .pw .field { padding-right: 68px; } .pane .pw .acts { position: absolute; right: 3px; top: 3px; display: flex; }
+.pane form .big { margin-top: 18px; } .pane .err { min-height: 18px; }
+.pane .row { padding: 9px 12px 9px 14px; } .pane .meta { padding: 0 2px; line-height: 17px; }
+.pop .toast { bottom: 74px; max-width: calc(100% - 32px); white-space: nowrap; }

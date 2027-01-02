@@ -9,3 +9,5 @@ export const onDropped = f => event.listen('dropped', f);
 /** The vault was changed from the browser or the panel. */
 export const onChanged = f => event.listen('changed', f);
 export const onPanel = f => event.listen('panel', f);
+/** The browser asked for one item to be shown here. */
+export const onShow = f => event.listen('show', e => f(e.payload));

@@ -474,6 +474,91 @@ fn the_browser_extension_gets_little_and_only_when_on() {
 }
 
 #[test]
+fn a_page_that_just_opened_gets_a_login_only_when_there_is_no_doubt() {
+    let mut t = T::new();
+    pref(&mut t, "browser", json!(true));
+    let b = |t: &mut T, v: Value| t.s.as_mut().unwrap().browser(v);
+    let auto = |t: &mut T, url: &str| b(t, json!({"cmd":"auto","url":url}))["ok"].clone();
+    let gh = login(&mut t, "GitHub", "https://www.github.com/login", "sam", "n4T!cYw7#sKpE9vQ2z");
+    login(&mut t, "Tenant", "b2clogin.com", "sam", "Rk2!vBn8@wQe");
+    login(&mut t, "Desk", "mycompany.zendesk.com", "sam", "Hd5!uYk2#vNq");
+    login(&mut t, "Dev", "http://localhost:8080", "sam", "Sg7^dNw1!qHc4zz");
+    login(&mut t, "No password", "empty.example", "sam", "");
+    assert_eq!(auto(&mut t, "https://github.com/session"), json!({"user":"sam","pw":"n4T!cYw7#sKpE9vQ2z"}));
+    // Anyone can have a page below some addresses, and a click is needed there.
+    assert_eq!(b(&mut t, json!({"cmd":"find","url":"https://someone.b2clogin.com/"}))["ok"]["kind"], "match");
+    for url in ["https://someone.b2clogin.com/", "https://zendesk.com/", "https://other.zendesk.com/", "https://github.com:8443/", "http://github.com/login", "http://localhost:8080/", "https://githud.com/", "https://g1thub.com/", "https://empty.example/", "https://evil.example/?u=https://github.com/login"] {
+        assert!(auto(&mut t, url).is_null(), "{url}");
+    }
+    // Pages open by themselves, so they must not keep an idle vault open.
+    pref(&mut t, "lock_after", json!(5));
+    t.forward(299);
+    assert!(!auto(&mut t, "https://github.com/login").is_null());
+    t.forward(2);
+    assert!(t.s.as_mut().unwrap().tick(), "a page that opened counted as someone using Vault");
+    assert_eq!(b(&mut t, json!({"cmd":"auto","url":"https://github.com/login"}))["err"]["code"], "locked");
+    t.unlock(PW).unwrap();
+    login(&mut t, "GitHub at work", "github.com", "sam-work", "Wq8!second#Pass");
+    assert!(auto(&mut t, "https://github.com/login").is_null(), "with two logins the person picks");
+    t.ok(json!({"cmd":"delete","id":gh}));
+    assert_eq!(auto(&mut t, "https://github.com/login")["user"], "sam-work", "a deleted login does not count");
+    pref(&mut t, "browser", json!(false));
+    assert_eq!(b(&mut t, json!({"cmd":"auto","url":"https://github.com/login"}))["err"]["code"], "invalid");
+}
+
+#[test]
+fn the_popup_lists_names_and_copies_without_seeing_a_password() {
+    let mut t = T::new();
+    pref(&mut t, "browser", json!(true));
+    let b = |t: &mut T, v: Value| t.s.as_mut().unwrap().browser(v);
+    let gh = login(&mut t, "GitHub", "https://github.com/login?next=private", "sam", "SECRET-n4T!cYw7#sKp");
+    let old = login(&mut t, "Old", "old.example", "sam", "SECRET-n4T!cYw7#sKp");
+    let bank = login(&mut t, "Bank", "bank.example", "sam", "password1");
+    let card = t.ok(json!({"cmd":"save","item":{"type":"card","name":"Visa","number":"4111 1111 1111 1234","cvv":"SECRETcvv","pin":"SECRETpin","notes":"SECRETnote"}}))["id"].clone();
+    t.ok(json!({"cmd":"delete","id":old}));
+    let r = b(&mut t, json!({"cmd":"all"}))["ok"].clone();
+    let (rows, text) = (r["rows"].as_array().unwrap().clone(), r.to_string());
+    assert!(rows.len() == 3 && r["next"].is_null() && r["recent"] == json!([]), "{text}");
+    for x in ["SECRET", "password1", "1234", "private", "Old"] { assert!(!text.contains(x), "{x}"); }
+    let of = |id: &str| rows.iter().find(|i| i["id"] == id).unwrap().clone();
+    assert!(of(&bank)["breached"] == true && of(&gh)["breached"] == false && of(&gh)["site"] == "github.com" && of(&gh)["reused"] == false);
+    // Copying happens in the app. The browser is told only how long it stays.
+    assert_eq!(b(&mut t, json!({"cmd":"copy","id":gh,"field":"pw"}))["ok"], json!({"clip":30}));
+    assert!(t.mac.0.lock().unwrap().clip.as_deref() == Some("SECRET-n4T!cYw7#sKp") && t.mac.0.lock().unwrap().clear_after == 30);
+    b(&mut t, json!({"cmd":"copy","id":bank,"field":"user"}));
+    assert_eq!(b(&mut t, json!({"cmd":"all"}))["ok"]["recent"], json!([bank, gh]), "the last one used comes first");
+    for f in ["number", "cvv", "pin", "notes", "next", "h0"] { assert!(b(&mut t, json!({"cmd":"copy","id":card,"field":f})).get("ok").is_none(), "{f}"); }
+    b(&mut t, json!({"cmd":"copy_text","text":"made-up-9!"}));
+    assert_eq!(t.mac.0.lock().unwrap().clip.as_deref(), Some("made-up-9!"));
+    assert_eq!(b(&mut t, json!({"cmd":"generate","options":{"len":24,"digits":true,"symbols":false}}))["ok"]["value"].as_str().unwrap().len(), 24);
+    assert_eq!(b(&mut t, json!({"cmd":"address","id":gh}))["ok"]["url"], "https://github.com/login?next=private");
+    assert!(b(&mut t, json!({"cmd":"address","id":card})).get("ok").is_none() && b(&mut t, json!({"cmd":"show","id":"nope"})).get("ok").is_none());
+    assert!(b(&mut t, json!({"cmd":"show","id":card})).get("ok").is_some());
+    b(&mut t, json!({"cmd":"lock"}));
+    for q in [json!({"cmd":"all"}), json!({"cmd":"copy","id":gh,"field":"pw"}), json!({"cmd":"copy_text","text":"x"}), json!({"cmd":"address","id":gh}), json!({"cmd":"show","id":gh}), json!({"cmd":"generate","options":{"len":24,"digits":true,"symbols":false}})] {
+        assert_eq!(b(&mut t, q.clone())["err"]["code"], "locked", "{q}");
+    }
+}
+
+#[test]
+fn a_very_long_list_goes_to_the_browser_in_parts() {
+    let mut t = T::new();
+    pref(&mut t, "browser", json!(true));
+    // Long names in four-byte letters, so this stays a small vault and still does not fit in one part.
+    let long = "\u{1F511}".repeat(300);
+    for n in 0..260 { t.ok(json!({"cmd":"save","item":{"type":"login","name":format!("{n} {long}"),"user":long,"url":format!("s{n}.example"),"pw":""}})); }
+    let (mut from, mut ids, mut parts) = (json!(0), std::collections::HashSet::new(), 0);
+    while !from.is_null() {
+        let r = t.s.as_mut().unwrap().browser(json!({"cmd":"all","from":from}));
+        assert!(r.to_string().len() < 1024 * 1024, "the browser takes at most 1 MB");
+        for i in r["ok"]["rows"].as_array().unwrap() { assert!(ids.insert(i["id"].as_str().unwrap().to_string()), "listed twice"); }
+        from = r["ok"]["next"].clone();
+        parts += 1;
+    }
+    assert!(ids.len() == 260 && parts > 1, "{} in {parts}", ids.len());
+}
+
+#[test]
 fn a_neighbouring_address_gets_a_login_only_after_an_explicit_yes() {
     let mut t = T::new();
     t.mac.0.lock().unwrap().may_fill = true;

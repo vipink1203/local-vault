@@ -1,4 +1,4 @@
-import { call, onChanged, onDropped, onLocked } from './bridge.js';
+import { call, onChanged, onDropped, onLocked, onShow } from './bridge.js';
 import { CARE, breach, changedOutside } from './care.js';
 import { drawLock, drawNewMaster, drawProblem, drawSetup, lockStatus, unlock } from './gate.js';
 import { icon } from './icons.js';
@@ -31,6 +31,7 @@ async function view(v) {
   const r = rows(); await pickItem(r.some(i => i.id === S.sel) ? S.sel : r[0]?.id);
   drawVault(); $(`[data-view="${CSS.escape(v)}"]`)?.focus({ preventScroll: true });
 }
+async function goTo(id) { S.view = 'all'; S.filter = 'all'; S.q = ''; await pickItem(id); drawVault(); }
 /** After the search or filter changed: keep the chosen item if it is still listed. */
 async function narrowed() {
   const r = rows(), keep = r.some(i => i.id === S.sel);
@@ -105,7 +106,7 @@ document.addEventListener('click', e => {
     else if (d.filter) { S.filter = d.filter; await narrowed(); $(`[data-filter="${d.filter}"]`).focus(); }
     else if (d.impfilter) { S.impFilter = d.impfilter; drawImport(); $(`[data-impfilter="${d.impfilter}"]`).focus(); }
     else if (d.item) await select(d.item, true);
-    else if (d.goto) { S.view = 'all'; S.filter = 'all'; S.q = ''; await pickItem(d.goto); drawVault(); }
+    else if (d.goto) await goTo(d.goto);
     else if (d.switch) {
       await setPref(d.switch, !S.status.prefs[d.switch]); b.setAttribute('aria-checked', S.status.prefs[d.switch]);
       if (['fill', 'browser', 'online'].includes(d.switch)) { drawVault(); $(`[data-switch=${d.switch}]`).focus(); }
@@ -186,6 +187,8 @@ for (const t of ['pointermove', 'keydown', 'pointerdown', 'wheel']) document.add
 
 onLocked(() => { if (S.stage !== 'locked') start(); });
 onChanged(() => run(async () => { if (S.stage === 'vault') await changedOutside(); }));
+// An edit or an import that is under way stays on screen.
+onShow(id => run(async () => { if (S.stage === 'vault' && !S.edit && !S.imp && !$('#dialog').open) { await refresh(); await goTo(id); $(`[data-item="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }); } }));
 // Coming back from System Settings: show whether macOS allows filling now.
 addEventListener('focus', () => { if (S.stage === 'vault' && S.view === 'settings' && !$('#dialog').open) run(async () => { const was = S.status.mayFill; await refresh(); if (S.status.mayFill !== was) drawVault(); }); });
 onDropped(() => { if (S.view === 'import' && S.imp?.step === 1) run(() => loadImport(true)); });

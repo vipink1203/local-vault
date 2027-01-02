@@ -10,7 +10,7 @@ cpSync(SRC, ext, { recursive: true }); cpSync(join(SRC, 'manifest.source.json'),
 const c = await chromium.launchPersistentContext(join(dir, 'chromium'), { channel: 'chromium', headless: true, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
 try {
   for (const colorScheme of ['light', 'dark']) {
-    const p = await c.newPage(); await p.emulateMedia({ colorScheme }); await p.setViewportSize({ width: 350, height: 110 });
+    const p = await c.newPage(); await p.emulateMedia({ colorScheme }); await p.setViewportSize({ width: 375, height: 560 });
     await p.goto('chrome-extension://pmgmegegggfhmbaombmchgpfoaphpjam/popup.html');
     const seen = await p.waitForFunction(() => /incomplete[^]*Show folder/.test(document.querySelector('#window').innerText), null, { timeout: 3000 }).then(() => true, () => false);
     ok(seen, `a popup with missing files says what to do (${colorScheme}): ` + (await p.innerText('#window')).replace(/\n+/g, ' / '));

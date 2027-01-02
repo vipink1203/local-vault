@@ -36,7 +36,15 @@ The code is in [`core/src/crypto.rs`](../core/src/crypto.rs) and [`core/src/stor
 
 ## The browser extension
 
-- It sees a page only when you click its button, and it keeps nothing.
+- It sees a page only when you click its button, unless you turn on filling without a click.
+- It does not store logins.
+  The popup gets names, usernames and site names from Vault each time it opens, and never a saved password, a note or a card number.
+  A password you copy goes from Vault to the clipboard without passing through the browser.
+- Filling without a click is off until you turn it on.
+  It needs access to all https sites, and the browser asks you for it.
+  A small script then looks for login fields on each https page you open and tells the extension when it finds some.
+  Vault answers only if exactly one login was saved for exactly that address, and [other conditions](filling.md#without-a-click) hold.
+  Pages that open by themselves do not keep an idle vault unlocked.
 - The app answers only a helper that is this same app, run by you, and started by Chrome, Brave or Edge with its maker's signature.
 - The helper sends nothing until it has checked that the program answering is this same app.
 - While Vault is unlocked, fills and saves do not ask again.
@@ -62,8 +70,12 @@ A program running under your own account is hard to keep out, because macOS lets
   A program could still wait until Vault is in front.
   Only an Apple developer certificate, which ties the key to this app, or turning Touch ID off closes that.
 - It could change the unpacked browser extension, which can then see a login typed on a page.
-- While Vault is open, it could misuse a browser and its extension to ask for saved logins one site at a time, and you would not see a prompt.
+- While Vault is open, it could misuse a browser and its extension to list what is in your vault and ask for saved logins one at a time, and you would not see a prompt.
 
-A browser extension that you gave access to all sites can read a password after it is filled into a page.
+Another browser extension that you gave access to all sites can read a password after it is filled into a page.
+
+Harmful code inside a website you have a login for can read that login once it is filled.
+With filling without a click, that happens as soon as its login page opens, and you have no moment to notice that something is wrong.
+Leave it off if you prefer to decide each time.
 
 If both the master password and the recovery key are lost, nobody can open the vault.

@@ -95,7 +95,7 @@ public func touchOpen(_ blob: UnsafePointer<UInt8>, _ len: Int, _ vault: UnsafeP
 
 #if DEBUG
 /// Tests get a clipboard of their own and leave the real one alone.
-private let board = ProcessInfo.processInfo.environment["VAULT_DIR"] == nil ? NSPasteboard.general : NSPasteboard(name: .init("app.localvault.test"))
+private let board = ProcessInfo.processInfo.environment["VAULT_DIR"] == nil ? NSPasteboard.general : NSPasteboard(name: .init("app.localvault.test" + (ProcessInfo.processInfo.environment["VAULT_TEST"] ?? "")))
 #else
 private let board = NSPasteboard.general
 #endif
@@ -137,7 +137,13 @@ public func watchSleep(_ call: @escaping @convention(c) () -> Void) {
     DistributedNotificationCenter.default().addObserver(forName: .init(test + ".picture"), object: nil, queue: .main) { n in picture(n.object as? String ?? "") }
     outside.append(test + ".locked")
     // A test app has no Dock icon and is never brought forward, so its window has to be shown by hand.
-    if ProcessInfo.processInfo.environment["VAULT_DIR"] != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NSApp.windows.first { $0.title == "Vault" }?.orderFrontRegardless() } }
+    // On a busy Mac the window can take longer to appear, so this tries again until it is there.
+    func bring(_ left: Int) {
+        let w = NSApp.windows.first { $0.title == "Vault" && !($0 is NSPanel) }
+        w?.orderFrontRegardless()
+        if w?.isVisible != true && left > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { bring(left - 1) } }
+    }
+    if ProcessInfo.processInfo.environment["VAULT_DIR"] != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { bring(20) } }
     DistributedNotificationCenter.default().addObserver(forName: .init(test + ".form"), object: nil, queue: .main) { n in testForm(n.object as? String ?? "") }
     #endif
     for n in outside { DistributedNotificationCenter.default().addObserver(forName: .init(n), object: nil, queue: .main) { _ in call() } }

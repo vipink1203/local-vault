@@ -111,6 +111,9 @@ It only holds the source, and browsers refuse it.
 You only need to follow these steps once.
 After you update Vault, click the extension's button and press **Update**.
 
+Click the button on a login page and it is filled.
+To have pages filled as they open, turn on **Fill without a click** in the popup's Settings.
+
 Read more about [filling in browsers and other apps](docs/filling.md).
 
 ## Your files

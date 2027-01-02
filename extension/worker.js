@@ -1,7 +1,7 @@
 // Does the filling and saving. The browser closes the popup as soon as the person clicks elsewhere,
 // so the work cannot live there.
 import { call } from './bridge.js';
-import { ask } from './page.js';
+import { ask, askOne } from './page.js';
 
 const text = (good, title, text) => ({ kind: 'text', good, title, text });
 const none = () => text(0, 'No login fields found', 'Open the page where you type your username or password.');
@@ -32,4 +32,38 @@ chrome.runtime.onConnect.addListener(port => {
     // Newer browsers can show the popup again by themselves. In others the mark on the button is the hint.
     try { await chrome.action.openPopup(); } catch { /* the mark stays */ }
   });
+});
+
+/* ---------- filling without a click ---------- */
+
+/** Needs access to every https page, because any of them could be a login page. The browser asks the person for it once. */
+const EVERY = { origins: ['https://*/*'] };
+async function match() {
+  const on = await chrome.permissions.contains(EVERY), [is] = await chrome.scripting.getRegisteredContentScripts({ ids: ['watch'] });
+  if (on && !is) {
+    await chrome.scripting.registerContentScripts([{ id: 'watch', matches: EVERY.origins, js: ['watch.js'], runAt: 'document_idle' }]);
+    // That covers pages opened from now on. One that is on screen already, as after an update, should not need a reload.
+    for (const t of await chrome.tabs.query({ active: true })) if (t.url?.startsWith('https:')) chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['watch.js'] }).catch(() => {});
+  }
+  if (!on && is) await chrome.scripting.unregisterContentScripts({ ids: ['watch'] });
+}
+// One at a time, because two events can arrive together.
+let turn = Promise.resolve();
+const settle = () => (turn = turn.then(match).catch(() => {}));
+settle();
+chrome.runtime.onInstalled.addListener(settle);
+chrome.permissions.onRemoved.addListener(settle);
+chrome.permissions.onAdded.addListener(settle);
+/** Answers watch.js: yes when filled, no when there is nothing to do here, later when Vault could not say. */
+async function opened(page) {
+  if (!(await askOne(page, 'ready'))?.ok) return 'no';
+  let v;
+  try { v = await call('auto', { url: page.url }); } catch (e) { return e.code === 'invalid' ? 'no' : 'later'; }
+  return v && (await askOne(page, 'auto', v))?.n ? 'yes' : 'no';
+}
+// The address comes from the browser, never from the message. Frames inside a page get nothing.
+chrome.runtime.onMessage.addListener((m, from, answer) => {
+  if (m?.op !== 'seen' || from.id !== chrome.runtime.id || !from.tab || from.frameId !== 0 || !from.url?.startsWith('https:')) return;
+  opened(from).then(answer, () => answer('no'));
+  return true;
 });

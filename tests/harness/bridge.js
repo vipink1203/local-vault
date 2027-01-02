@@ -9,3 +9,4 @@ export const onDropped = f => addEventListener('test-drop', f);
 export const onLocked = f => setInterval(async () => { if (await post('/tick').catch(() => false)) f(); }, 200);
 export const onChanged = f => addEventListener('test-changed', f);
 export const onPanel = f => addEventListener('test-panel', f);
+export const onShow = f => addEventListener('test-show', e => f(e.detail));

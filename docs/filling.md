@@ -8,6 +8,36 @@ If one saved login fits the address and the fields are empty, it is filled at on
 You choose when several logins fit, when you already typed something, and when the page asks for a new password.
 The same button saves a login you typed, or makes a strong new password and saves it.
 
+### Without a click
+
+Vault can also fill the username and password as soon as a login page opens.
+The popup offers this once, and the switch is under Settings in the popup.
+Your browser then asks for access to all https sites, because any of them can have a login page.
+Turning the switch off gives that access back.
+
+Vault fills by itself only when all of this is true:
+
+- Exactly one login fits, and it was saved for exactly this address.
+  A login saved for `b2clogin.com` is not filled by itself on `someone.b2clogin.com`, because a stranger can run that page.
+  Click the button there, and it is filled.
+- The page is encrypted and is not inside another site's page.
+- The fields are empty, you can see them, and you are not typing somewhere else on the page.
+- The page does not ask for a new password.
+
+Vault never sends the form, and it leaves one-time codes to you.
+If Vault is locked when the page opens, unlock it and go back to the page.
+
+### The popup
+
+- **This site** shows the logins for the page you are on.
+- **All items**, **Favorites** and **Recent** show the rest of the vault.
+  Recent holds the last 20 logins you used and is empty again after Vault quits.
+- Search looks through everything.
+  Press a login to open its website.
+- The copy button copies the password.
+  The menu beside it copies the username or one-time code, or shows the item in Vault.
+- **+** adds a login, **Generator** makes passwords, and **Alerts** lists weak, reused and breached ones.
+
 - It works in Chrome, Brave and Edge.
   Safari extensions need Xcode and an Apple developer account.
 - Keep Developer mode on in your browser.
